@@ -40,6 +40,13 @@ int main (int argc, char** argv)
         std::printf ("OK %s\n", f.getFullPathName().toRawUTF8());
         return 0;
     }
+    // FLIPPER_DIAS=n -> la prueba como si hubieran pasado n dias (para capturar la ventana de prueba terminada)
+    if (auto* dias = getenv ("FLIPPER_DIAS"))
+    {
+        juce::SharedResourcePointer<flipper::license::State> st;
+        flipper::license::State::setNowForTests (juce::Time::currentTimeMillis() + juce::String (dias).getLargeIntValue() * 86400000LL);
+        st->refresh();
+    }
     FlipperProcessor proc;
     if (mode == 9) // lista de todas las opciones de los parametros (para el diccionario)
     {
@@ -158,6 +165,8 @@ int main (int argc, char** argv)
     editor->setMode ((flipper::UiMode) (mode >= 3 ? 0 : mode));
     if (mode == 2 || mode == 7) editor->setMode (flipper::UiMode::lab);
     editor->setSize (width, juce::roundToInt (width * 1.5));
+    // FLIPPER_LICENSE_UI=1 -> captura con la ventana de la prueba abierta
+    if (auto* lic = getenv ("FLIPPER_LICENSE_UI")) if (juce::String (lic) == "1") editor->openLicense();
 
 
     if (mode == 3) // hoja de cuadros de la animacion del personaje

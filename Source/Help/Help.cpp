@@ -62,6 +62,8 @@ const std::map<String, Text>& table()
                               "FAVORITE", "Saves the current sound as a favorite preset (shown in LAB with ★)." } },
         { "ui:help",        { "AYUDA", "Abre el recorrido guiado de esta pantalla. Pasando el mouse por cualquier control también ves qué hace.",
                               "HELP", "Opens the guided tour for this screen. Hovering any control also tells you what it does." } },
+        { "ui:demo",        { "DEMO", "Cuántos días de prueba te quedan. Click para activar FLIPPER con tu mail y tu número de serie.",
+                              "TRIAL", "How many trial days you have left. Click to activate FLIPPER with your email and serial number." } },
         // ------------------------------------------------------------------ LAB
         { "ui:search",      { "BUSCAR", "Escribí parte del nombre o un tag.", "SEARCH", "Type part of a name or a tag." } },
         { "ui:filter",      { "FILTRO", "Mostrá solo presets de una categoría, un motor o un carácter.", "FILTER", "Show only presets of one category, engine or character." } },

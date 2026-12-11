@@ -61,6 +61,10 @@ void FlipperProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     }
     heldNotes.store (noteCount, std::memory_order_relaxed);
 
+    // prueba terminada y sin activar: FLIPPER no suena hasta poner el serial
+    if (! license->canPlay())
+        return;
+
     // tempo del DAW para el arpegiador y los LFO
     double bpm = 0.0, ppq = -1.0;
     bool playing = false;

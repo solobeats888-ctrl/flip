@@ -10,6 +10,7 @@
 #include "Help/HelpUI.h"
 #include "Teach/TeacherUI.h"
 #include "UI/ModUI.h"
+#include "UI/LicenseUI.h"
 
 /** Tablero de 1024 x 1536 (espacio de la imagen aprobada); el editor lo escala. */
 class FlipperBoard : public juce::Component
@@ -60,6 +61,8 @@ public:
     void selectEngineForTest (int e) { selectEngine (e); }
     flipper::anim::AnimationLayer& getAnimationLayer() { return animLayer; }
     flipper::TeacherOverlay& getTeacher() { return teacher; }
+    flipper::LicenseOverlay& getLicenseOverlay() { return licenseOverlay; }
+    void openLicense() { licenseOverlay.open(); }
     void openTeacher();
     /** Zona de un control por su clave de ayuda (id de parametro o "ui:..."), si esta a la vista. */
     juce::Rectangle<int> findControl (const juce::String& helpKey, bool reveal = true);
@@ -114,6 +117,9 @@ private:
     flipper::TeacherOverlay teacher;
     flipper::ModPanel modPanel;
     flipper::ModOverlay modOverlay;
+    flipper::LicenseOverlay licenseOverlay;
+    flipper::DemoBadge demoBadge;
+    bool tourAfterLicense = false;
     ReadoutBubble readout;
     juce::String readoutKey;
     juce::uint32 readoutSince = 0;

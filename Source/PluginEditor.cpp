@@ -249,6 +249,19 @@ FlipperEditor::FlipperEditor (FlipperProcessor& p)
             paramIndex[rp->getParameterID()] = i;
     board.addMouseListener (&rightClick, true);
 
+    // DEMO: cartelito con los dias que quedan y ventana de activacion (encima de todo el tablero)
+    board.addChildComponent (demoBadge);
+    demoBadge.setBounds (20, 18, 250, 50);
+    demoBadge.onClick = [this] { licenseOverlay.open(); };
+    demoBadge.update();
+    board.addChildComponent (licenseOverlay);
+    licenseOverlay.setBounds (0, 0, boardW, boardH);
+    licenseOverlay.onClosed = [this]
+    {
+        demoBadge.update();
+        if (tourAfterLicense) { tourAfterLicense = false; startTour(); }
+    };
+
     // cartel de lectura (encima de todo, a tamano real de pantalla)
     addChildComponent (readout);
 
@@ -270,13 +283,20 @@ FlipperEditor::FlipperEditor (FlipperProcessor& p)
     startTimerHz (30);
 
    #if ! FLIPPER_SNAPSHOT
+    // sin activar: al abrir se muestra la ventana de la prueba (y el recorrido espera a que se cierre)
+    const bool showLicense = ! proc.license->isActive();
     // la primera vez que se abre el plugin, el recorrido de JUGAR arranca solo
     if (! i18n::tutorialSeen())
     {
         i18n::setTutorialSeen (true);
-        SafePointer<FlipperEditor> safe (this);
-        Timer::callAfterDelay (700, [safe] { if (safe != nullptr) safe->startTour(); });
+        if (showLicense) tourAfterLicense = true;
+        else
+        {
+            SafePointer<FlipperEditor> safe (this);
+            Timer::callAfterDelay (700, [safe] { if (safe != nullptr) safe->startTour(); });
+        }
     }
+    if (showLicense) licenseOverlay.open();
    #endif
 }
 
@@ -545,6 +565,9 @@ void FlipperEditor::refreshEngineStates (bool force)
 
 void FlipperEditor::timerCallback()
 {
+    demoBadge.update();
+    // la prueba se termino con el plugin abierto: se tapa hasta activar
+    if (! proc.license->canPlay() && ! licenseOverlay.isOpen()) licenseOverlay.open();
     activityPhase += 0.35f;
     refreshEngineStates (false);
     updateReadout();

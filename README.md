@@ -96,6 +96,20 @@ Ayuda e idioma (0.9.1):
 - Idioma: selector ES / EN en LAB; traduce toda la interfaz, la ayuda y los recorridos. La primera
   vez usa el idioma del sistema. Se guarda por usuario (no por proyecto).
 
+DEMO DE 7 DÍAS y activación (0.9.4):
+- Sin serial, FLIPPER funciona completo durante 7 días desde la primera vez que se abre. Arriba a la
+  izquierda un cartel dice cuántos días quedan (click = ventana de activación).
+- Al abrir el plugin aparece la ventana MODO PRUEBA: SEGUIR PROBANDO, ACTIVAR (mail + número de serie)
+  o COMPRAR (abre viszeversza.shop). Terminada la prueba, FLIPPER no suena y la ventana no se cierra
+  hasta activarlo. Los proyectos y presets no se tocan.
+- La fecha de la prueba se guarda firmada en dos lugares de la compu (si se borra uno vale el otro;
+  si se edita a mano o se atrasa el reloj, la prueba se termina) y, con internet, también en la
+  página (/api/prueba): reinstalar no la reinicia.
+- Serial: igual que los otros plugins (firma RSA del mail, misma clave), con etiqueta propia
+  FLIPPER1, así el serial de otro plugin no abre FLIPPER. Se activa una vez por compu
+  (/api/activar, producto "flipper"). Los seriales se hacen con herramientas/venta-manual.py flipper
+  en la página. Código: Source/Core/License.cpp y Source/UI/LicenseUI.cpp.
+
 LEGIBILIDAD (0.9.3):
 - Cartel de lectura: al pasar el mouse (¼ de segundo) o mover cualquier control aparece su nombre y
   valor en letra grande, a tamaño real de pantalla (no se achica con la ventana). Si está modulado,

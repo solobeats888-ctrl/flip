@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Build architectures for macOS")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
 
-project(Flipper VERSION 0.9.3 LANGUAGES C CXX)
+project(Flipper VERSION 0.9.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -113,7 +113,9 @@ set(FLIPPER_SOURCES
     Source/Core/Modulation.cpp
     Source/UI/ModUI.cpp
     Source/Teach/Lessons.cpp
-    Source/Teach/TeacherUI.cpp)
+    Source/Teach/TeacherUI.cpp
+    Source/Core/License.cpp
+    Source/UI/LicenseUI.cpp)
 
 # ---------------------------------------------------------------- plugin
 set(FLIPPER_FORMATS VST3 Standalone)
@@ -161,6 +163,7 @@ target_link_libraries(Flipper
         FlipperAssets
         juce::juce_audio_utils
         juce::juce_dsp
+        juce::juce_cryptography
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
@@ -176,7 +179,7 @@ if(FLIPPER_BUILD_SNAPSHOT)
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1
         FLIPPER_SNAPSHOT=1)
     target_link_libraries(FlipperSnapshot PRIVATE
-        FlipperAssets juce::juce_audio_utils juce::juce_dsp
+        FlipperAssets juce::juce_audio_utils juce::juce_dsp juce::juce_cryptography
         juce::juce_recommended_config_flags)
 
     juce_add_console_app(FlipperTests PRODUCT_NAME "FlipperTests")
@@ -185,5 +188,5 @@ if(FLIPPER_BUILD_SNAPSHOT)
     target_compile_definitions(FlipperTests PRIVATE
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1 FLIPPER_SNAPSHOT=1)
     target_link_libraries(FlipperTests PRIVATE
-        FlipperAssets juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
+        FlipperAssets juce::juce_audio_utils juce::juce_dsp juce::juce_cryptography juce::juce_recommended_config_flags)
 endif()

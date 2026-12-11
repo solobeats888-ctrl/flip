@@ -6,6 +6,7 @@
 #include "Core/PinballSfx.h"
 #include "DSP/SynthCore.h"
 #include "Core/Modulation.h"
+#include "Core/License.h"
 #include <atomic>
 
 class FlipperProcessor : public juce::AudioProcessor
@@ -74,6 +75,9 @@ public:
     std::unique_ptr<flipper::ModMatrix> mod;   // se crea antes que los motores (ellos leen sus valores modulados)
     flipper::PinballSfx sfx;
     flipper::History history;
+
+    /** Licencia / prueba de 7 dias (sin serial y con la prueba terminada, no suena). */
+    juce::SharedResourcePointer<flipper::license::State> license;
 
     /** Cantidad de notas MIDI sostenidas (lo escribe el hilo de audio, lo lee la UI). */
     int getHeldNotes() const noexcept { return heldNotes.load (std::memory_order_relaxed); }

@@ -21,6 +21,10 @@ static float val (FlipperProcessor& p, const juce::String& id) { return p.state.
 int main()
 {
     juce::ScopedJuceInitialiser_GUI init;
+    // la prueba de 7 dias guarda sus archivos en una carpeta de prueba
+    auto licDir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("flipper_tests_licencia");
+    licDir.deleteRecursively();
+    setenv ("FLIPPER_LICENSE_DIR", licDir.getFullPathName().toRawUTF8(), 1);
     auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("flipper_tests");
     tmp.deleteRecursively();
 
@@ -645,6 +649,90 @@ int main()
         CHECK (t.stepCount() == (int) r.lessons.front()->steps.size() + 2 + 2);
         t.close();
         ed = nullptr;
+    }
+
+    //================================================================ DEMO de 7 dias y serial
+    {
+        using flipper::license::State;
+        constexpr juce::int64 day = 24LL * 60 * 60 * 1000;
+        const juce::int64 t0 = 1800000000000LL;
+        licDir.deleteRecursively();
+        State::setNowForTests (t0);
+        {
+            State st;
+            CHECK (st.inTrial() && st.canPlay() && st.daysLeft() == 7);
+            State::setNowForTests (t0 + day / 2);           st.refresh(); CHECK (st.daysLeft() == 7);
+            State::setNowForTests (t0 + 3 * day + 1000);    st.refresh(); CHECK (st.daysLeft() == 4 && st.canPlay());
+            State::setNowForTests (t0 + 7 * day - 60000);   st.refresh(); CHECK (st.daysLeft() == 1 && st.canPlay());
+            State::setNowForTests (t0 + 7 * day + 1);       st.refresh(); CHECK (! st.canPlay() && st.daysLeft() == 0);
+        }
+        // reinstalar (borrar uno de los dos archivos) no reinicia la prueba
+        licDir.getChildFile ("FLIPPER-prueba.xml").deleteFile();
+        State::setNowForTests (t0 + 8 * day);
+        { State st; CHECK (! st.canPlay()); }
+        // atrasar el reloj tampoco
+        licDir.deleteRecursively();
+        State::setNowForTests (t0);
+        { State st; State::setNowForTests (t0 + 2 * day); st.refresh(); }
+        State::setNowForTests (t0 + day / 10);
+        { State st; CHECK (! st.canPlay()); }
+        // tocar el archivo a mano termina la prueba
+        licDir.deleteRecursively();
+        State::setNowForTests (t0);
+        { State st; }
+        auto f = licDir.getChildFile ("FLIPPER-prueba.xml");
+        f.replaceWithText (f.loadFileAsString().replace ("s=\"1800000000000\"", "s=\"1800000000001\""));
+        licDir.getChildFile ("b/.flp.dat").deleteFile();
+        { State st; CHECK (! st.canPlay()); }
+        // la fecha de la pagina (antes) le gana a la de la compu
+        licDir.deleteRecursively();
+        State::setNowForTests (t0 + 5 * day);
+        { State st; CHECK (st.daysLeft() == 7); st.mergeServerStart (t0); CHECK (st.daysLeft() == 2); }
+        // seriales truchos no activan
+        CHECK (! flipper::license::verify ("alguien@mail.com", "1234567890abcdef1234567890abcdef1234567890abcdef"));
+        CHECK (! flipper::license::verify ("sinarroba", juce::String::repeatedString ("ab", 80)));
+        { State st; CHECK (! st.activate ("alguien@mail.com", "DEADBEEF-DEADBEEF-DEADBEEF-DEADBEEF")); CHECK (! st.isActive()); }
+
+        // prueba terminada: FLIPPER no suena
+        FlipperProcessor sp;
+        sp.prepareToPlay (48000.0, 256);
+        auto rms = [&sp]
+        {
+            juce::AudioBuffer<float> buf (2, 256);
+            float sum = 0.0f;
+            for (int b = 0; b < 40; ++b)
+            {
+                juce::MidiBuffer m;
+                if (b == 0) m.addEvent (juce::MidiMessage::noteOn (1, 48, (juce::uint8) 110), 0);
+                sp.processBlock (buf, m);
+                sum += buf.getRMSLevel (0, 0, 256);
+            }
+            juce::MidiBuffer off; off.addEvent (juce::MidiMessage::allNotesOff (1), 0);
+            for (int b = 0; b < 200; ++b) { sp.processBlock (buf, off); off.clear(); }
+            return sum;
+        };
+        licDir.deleteRecursively();
+        State::setNowForTests (t0);
+        sp.license->refresh();
+        CHECK (sp.license->canPlay() && rms() > 0.01f);
+        State::setNowForTests (t0 + 9 * day);
+        sp.license->refresh();
+        CHECK (! sp.license->canPlay() && rms() == 0.0f);
+
+        // la interfaz: cartel DEMO y ventana que no se puede cerrar con la prueba terminada
+        std::unique_ptr<FlipperEditor> led (static_cast<FlipperEditor*> (sp.createEditor()));
+        led->openLicense();
+        CHECK (led->getLicenseOverlay().isOpen());
+        led->getLicenseOverlay().close();
+        CHECK (led->getLicenseOverlay().isOpen());
+        licDir.deleteRecursively();
+        State::setNowForTests (t0);
+        sp.license->refresh();
+        led->getLicenseOverlay().close();
+        CHECK (! led->getLicenseOverlay().isOpen());
+        led = nullptr;
+        State::setNowForTests (0);
+        licDir.deleteRecursively();
     }
 
     tmp.deleteRecursively();
