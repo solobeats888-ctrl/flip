@@ -13,6 +13,8 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(FLIPPER_BUILD_SNAPSHOT "Build the headless UI snapshot tool" OFF)
+# Version personal (solo para Viszeversza): sin serial ni demo. Nunca para la pagina.
+option(FLIPPER_SIN_SERIAL "Build without license / trial" OFF)
 
 # ---------------------------------------------------------------- JUCE
 # -DJUCE_PATH=/ruta/a/JUCE para usar una copia local; si no, se baja de GitHub.
@@ -153,6 +155,9 @@ if(MSVC)
     target_compile_options(Flipper PRIVATE /utf-8)   # los textos en castellano estan en UTF-8
 endif()
 target_include_directories(Flipper PRIVATE Source)
+if(FLIPPER_SIN_SERIAL)
+    target_compile_definitions(Flipper PRIVATE FLIPPER_SIN_SERIAL=1)
+endif()
 target_compile_definitions(Flipper PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0

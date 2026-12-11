@@ -158,6 +158,12 @@ void State::setNowForTests (int64 ms) { fakeNow.store (ms); }
 
 State::State()
 {
+   #if FLIPPER_SIN_SERIAL
+    // version personal de Viszeversza: sin serial ni prueba
+    email = "viszeversza";
+    active = true;
+    return;
+   #endif
     loadLicense();
     refresh();
    #if ! FLIPPER_SNAPSHOT

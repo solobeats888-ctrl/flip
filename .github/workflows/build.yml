@@ -11,6 +11,11 @@ on:
         type: choice
         options: [macos-15, macos-15-intel]
         default: macos-15
+      version:
+        description: "demo = la de la página (7 días + serial) · personal = solo para vos, sin serial (no se publica, solo Mac)"
+        type: choice
+        options: [demo, personal]
+        default: demo
 
 permissions:
   contents: write
@@ -24,7 +29,8 @@ jobs:
 
       - name: Compilar (Apple Silicon + Intel)
         run: |
-          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+          SIN=OFF; [ "${{ inputs.version }}" = personal ] && SIN=ON
+          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13 -DFLIPPER_SIN_SERIAL=$SIN
           cmake --build build --config Release --target Flipper_VST3 Flipper_AU -- -quiet
 
       - name: Firmar (ad-hoc)
@@ -95,14 +101,19 @@ jobs:
           fi
           echo "DESINSTALADOR OK"
 
+      - name: Nombre de la version personal
+        if: inputs.version == 'personal'
+        run: mv out/FLIPPER-Instalador-Mac.pkg "out/FLIPPER-PERSONAL-sin-serial-Mac.pkg"
+
       - name: Subir resultado
         uses: actions/upload-artifact@v4
         with:
-          name: FLIPPER-Mac
+          name: ${{ inputs.version == 'personal' && 'FLIPPER-PERSONAL-Mac' || 'FLIPPER-Mac' }}
           path: out/
           retention-days: 1
 
   windows:
+    if: inputs.version != 'personal'
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
@@ -157,7 +168,7 @@ jobs:
   release:
     # Publica los instaladores en la página de Releases del repositorio
     needs: [mac, windows]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.version != 'personal'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
