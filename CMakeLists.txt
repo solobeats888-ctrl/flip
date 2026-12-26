@@ -82,7 +82,11 @@ juce_add_binary_data(FlipperAssets
         Assets/effects/smoke/swirl.png
         Assets/effects/rainbow/arc_wide.png
         Assets/effects/rainbow/arc_small.png
-        Assets/Fonts/BebasNeue-Regular.ttf)
+        Assets/Fonts/BebasNeue-Regular.ttf
+        Assets/Fonts/BarlowCondensed-SemiBold.ttf
+        Assets/Fonts/BarlowCondensed-Bold.ttf
+        Assets/Fonts/BarlowSemiCondensed-Medium.ttf
+        Assets/Fonts/BarlowSemiCondensed-SemiBold.ttf)
 set_target_properties(FlipperAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 set(FLIPPER_SOURCES
@@ -117,7 +121,10 @@ set(FLIPPER_SOURCES
     Source/Teach/Lessons.cpp
     Source/Teach/TeacherUI.cpp
     Source/Core/License.cpp
-    Source/UI/LicenseUI.cpp)
+    Source/UI/LicenseUI.cpp
+    Source/UI2/Kit.cpp
+    Source/UI2/Design2.cpp
+    Source/UI2/Editor2.cpp)
 
 # ---------------------------------------------------------------- plugin
 set(FLIPPER_FORMATS VST3 Standalone)
@@ -193,5 +200,19 @@ if(FLIPPER_BUILD_SNAPSHOT)
     target_compile_definitions(FlipperTests PRIVATE
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1 FLIPPER_SNAPSHOT=1)
     target_link_libraries(FlipperTests PRIVATE
+        FlipperAssets juce::juce_audio_utils juce::juce_dsp juce::juce_cryptography juce::juce_recommended_config_flags)
+    juce_add_console_app(FlipperAudit PRODUCT_NAME "FlipperAudit")
+    target_sources(FlipperAudit PRIVATE tools/audit/Audit.cpp ${FLIPPER_SOURCES})
+    target_include_directories(FlipperAudit PRIVATE Source)
+    target_compile_definitions(FlipperAudit PRIVATE
+        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1 FLIPPER_SNAPSHOT=1)
+    target_link_libraries(FlipperAudit PRIVATE
+        FlipperAssets juce::juce_audio_utils juce::juce_dsp juce::juce_cryptography juce::juce_recommended_config_flags)
+    juce_add_console_app(FlipperSnapV2 PRODUCT_NAME "FlipperSnapV2")
+    target_sources(FlipperSnapV2 PRIVATE tools/snapv2/SnapV2.cpp ${FLIPPER_SOURCES})
+    target_include_directories(FlipperSnapV2 PRIVATE Source)
+    target_compile_definitions(FlipperSnapV2 PRIVATE
+        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1 FLIPPER_SNAPSHOT=1)
+    target_link_libraries(FlipperSnapV2 PRIVATE
         FlipperAssets juce::juce_audio_utils juce::juce_dsp juce::juce_cryptography juce::juce_recommended_config_flags)
 endif()

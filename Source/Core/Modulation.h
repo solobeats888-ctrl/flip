@@ -22,7 +22,10 @@ namespace flipper
 class ModMatrix
 {
 public:
-    enum Source { modA = 0, modB, modC, modD, lfo1, lfo2, numSources };
+    enum Source { modA = 0, modB, modC, modD, lfo1, lfo2,
+                  macro1,                        // MACRO LEARN (V2): las 8 macros de JUGAR, despues de las fuentes de siempre
+                  numSources = macro1 + 8, numDragSources = macro1 };
+    static bool isMacro (int source) { return source >= macro1 && source < numSources; }
     static constexpr int maxRoutes = 64;
 
     explicit ModMatrix (juce::AudioProcessorValueTreeState&);
@@ -56,6 +59,8 @@ public:
     std::vector<Route> routesFor (const juce::String& paramId) const;
 
     /** Valor actual de la fuente (-1..1 en LFOs, 0..1 en MOD), para dibujar. */
+    /** Fase del LFO (0..1), solo para dibujar. */
+    float lfoPhaseForUI (int l) const noexcept { return uiPhase[(size_t) l].load (std::memory_order_relaxed); }
     float sourceValue (int s) const noexcept { return srcValue[(size_t) s].load (std::memory_order_relaxed); }
     /** Valor modulado (0..1 de la perilla) de un parametro, para dibujar. */
     float modulatedNormalised (const juce::String& paramId) const;
@@ -92,6 +97,8 @@ private:
     // LFOs
     std::array<std::atomic<float>*, 2> lfoRate {}, lfoShape {}, lfoSync {};
     std::array<std::atomic<float>*, 4> macroRaw {};
+    std::array<std::atomic<float>*, 8> playMacroRaw {};
+    std::array<std::atomic<float>, 2> uiPhase {};
     std::array<double, 2> lfoPhase {};
     std::array<float, 2> lfoHold {};
     double sampleRate = 44100.0, bpm = 120.0;

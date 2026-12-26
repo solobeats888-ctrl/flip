@@ -1,4 +1,5 @@
 #include "Modulation.h"
+#include "Parameters.h"
 
 namespace flipper
 {
@@ -43,21 +44,24 @@ void ModMatrix::addParameters (AudioProcessorValueTreeState::ParameterLayout& la
 
 String ModMatrix::sourceName (int s)
 {
+    if (isMacro (s)) return "M" + String (s - macro1 + 1);
     static const char* n[] = { "MOD A", "MOD B", "MOD C", "MOD D", "LFO 1", "LFO 2" };
-    return n[jlimit (0, numSources - 1, s)];
+    return n[jlimit (0, numDragSources - 1, s)];
 }
 
 Colour ModMatrix::sourceColour (int s)
 {
+    if (isMacro (s)) return Colour (0xfff0b02a);
     static const Colour c[] = { Colour (0xffe8463a), Colour (0xff3fa9f5), Colour (0xff9be05a), Colour (0xffd36bf0),
                                 Colour (0xff3fe0c8), Colour (0xffff9d2e) };
-    return c[jlimit (0, numSources - 1, s)];
+    return c[jlimit (0, numDragSources - 1, s)];
 }
 
 String ModMatrix::paramFor (int s)
 {
+    if (isMacro (s)) return ids::macro (s - macro1);
     static const char* n[] = { "mod_a", "mod_b", "mod_c", "mod_d", "lfo1_rate", "lfo2_rate" };
-    return n[jlimit (0, numSources - 1, s)];
+    return n[jlimit (0, numDragSources - 1, s)];
 }
 
 //============================================================================== registro
@@ -85,6 +89,7 @@ ModMatrix::ModMatrix (AudioProcessorValueTreeState& s) : state (s)
     }
     const char* m[] = { "mod_a", "mod_b", "mod_c", "mod_d" };
     for (int i = 0; i < 4; ++i) macroRaw[(size_t) i] = s.getRawParameterValue (m[i]);
+    for (int i = 0; i < 8; ++i) playMacroRaw[(size_t) i] = s.getRawParameterValue (ids::macro (i));
 
     const ScopedLock sl (registryLock);
     registry()[&s] = this;
@@ -158,6 +163,8 @@ void ModMatrix::advance (int n)
 {
     // fuentes
     for (int i = 0; i < 4; ++i) srcValue[(size_t) i].store (macroRaw[(size_t) i]->load(), std::memory_order_relaxed);
+    // macros: neutras al medio (50%), -1..1, asi asignar una macro no mueve el sonido
+    for (int i = 0; i < 8; ++i) srcValue[(size_t) (macro1 + i)].store (playMacroRaw[(size_t) i]->load() * 2.0f - 1.0f, std::memory_order_relaxed);
     for (int l = 0; l < 2; ++l)
     {
         const int sync = jlimit (0, 7, (int) (lfoSync[(size_t) l]->load() + 0.5f));
@@ -166,6 +173,7 @@ void ModMatrix::advance (int n)
         ph += hz * n / sampleRate;
         if (ph >= 1.0) { ph -= std::floor (ph); lfoHold[(size_t) l] = rnd.nextFloat() * 2.0f - 1.0f; }
         const float x = (float) ph;
+        uiPhase[(size_t) l].store (x, std::memory_order_relaxed);
         float y = 0.0f;
         switch ((int) (lfoShape[(size_t) l]->load() + 0.5f))
         {
@@ -206,6 +214,7 @@ bool ModMatrix::setRoute (int source, const String& id, float depth)
 {
     const int t = indexOf (id);
     if (t < 0 || ! params[(size_t) t].continuous || source < 0 || source >= numSources) return false;
+    if (isMacro (source) && id.startsWith ("macro_")) return false;   // una macro no mueve a otra macro
     depth = jlimit (-1.0f, 1.0f, depth);
     for (auto& s : slots)
         if (s.target.load() == t && s.source.load() == source) { s.depth.store (depth); routesEdited(); return true; }

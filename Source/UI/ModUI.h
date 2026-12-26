@@ -53,7 +53,7 @@ public:
     ModPanel (juce::AudioProcessorValueTreeState&, ModMatrix&, juce::MouseListener& history);
     void paint (juce::Graphics&) override;
 
-    std::array<std::unique_ptr<ModSourceChip>, ModMatrix::numSources> chips;
+    std::array<std::unique_ptr<ModSourceChip>, ModMatrix::numDragSources> chips;
 
 private:
     ModMatrix& matrix;

@@ -472,7 +472,7 @@ void FlipperEditor::showParamMenu (const String& id, Point<int> screenPos)
             menu.addItem (removeBase + r.source, i18n::pick ("Quitar ", "Remove ") + ModMatrix::sourceName (r.source)
                                                    + "  (" + (r.depth >= 0 ? "+" : "") + String (roundToInt (r.depth * 100.0f)) + "%)");
         PopupMenu add;
-        for (int s = 0; s < ModMatrix::numSources; ++s)
+        for (int s = 0; s < ModMatrix::numDragSources; ++s)
             add.addItem (addBase + s, ModMatrix::sourceName (s), proc.mod->depthOf (s, id) == 0.0f);
         menu.addSubMenu (i18n::pick ("Modular con", "Modulate with"), add);
     }
