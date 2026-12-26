@@ -1,0 +1,1657 @@
+{
+"808 Cadena": {
+"b": 0.13,
+"g": 1.365,
+"r": "ogc"
+},
+"808 Calavera": {
+"b": 0,
+"g": 0.891,
+"r": "ogc"
+},
+"808 con Dientes": {
+"g": 1.6,
+"r": "ogc"
+},
+"808 de la Wacha": {
+"b": 0.26,
+"g": 1.546,
+"r": "ogc"
+},
+"Acid Escamoso": {
+"b": 0.06,
+"g": 1.148,
+"r": "ogs"
+},
+"Acida Rosa": {
+"b": 0.45,
+"g": 1.6,
+"r": "ogcm"
+},
+"Alarma Orbital": {
+"g": 0.427,
+"r": "gs"
+},
+"Anillo Cosmico": {
+"g": 1.189,
+"r": "sq"
+},
+"Anillo de Huesos": {
+"g": 1.012,
+"r": "bcr"
+},
+"Armonica Sectaria": {
+"g": 0.645,
+"r": "bs"
+},
+"Arpa de Cromo": {
+"g": 0.708,
+"r": "oc"
+},
+"Arpegio Ametralladora": {
+"g": 1.6,
+"r": "bsm"
+},
+"Arpegio Asteroide": {
+"g": 1.6,
+"r": "bm"
+},
+"Arpegio Lunar": {
+"g": 1.6,
+"r": "gsm"
+},
+"Arpegio Neon": {
+"g": 1.6,
+"r": "bsm"
+},
+"Arpegio Orbital": {
+"g": 1.6,
+"r": "gsm"
+},
+"Arpegio Purpura": {
+"g": 1.6,
+"r": "sm"
+},
+"Arpegio Rosario": {
+"g": 1.6,
+"r": "bsm"
+},
+"Ascension": {
+"g": 0.977,
+"r": "bsmr"
+},
+"Autopsia": {
+"g": 0.676,
+"r": "bsmrq"
+},
+"Azar de Panteon": {
+"g": 0.624,
+"r": "smq"
+},
+"Bajo Anillo": {
+"b": 0.37,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Arrastrado": {
+"b": 0,
+"g": 0.724,
+"r": "oglsm"
+},
+"Bajo Callejero": {
+"g": 1.6,
+"r": "ogc"
+},
+"Bajo Compas": {
+"b": 0.44,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Cueva": {
+"b": 0.27,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Diezmo": {
+"b": 0.45,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Digital": {
+"b": 0.45,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Doble Fondo": {
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Eclipse": {
+"b": 0.2,
+"g": 1.528,
+"r": "ogs"
+},
+"Bajo Escalera": {
+"b": 0.45,
+"g": 1.6,
+"r": "og"
+},
+"Bajo FM Sucio": {
+"b": 0,
+"g": 0.347,
+"r": "ogs"
+},
+"Bajo Fantasma": {
+"g": 1.6,
+"r": "og"
+},
+"Bajo Femur": {
+"b": 0.22,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Goma": {
+"b": 0.45,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Gordo de Kroko": {
+"b": 0.45,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Gravedad": {
+"b": 0.16,
+"g": 1.445,
+"r": "ogsm"
+},
+"Bajo House Juana": {
+"b": 0.39,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Hueso": {
+"b": 0.08,
+"g": 1.216,
+"r": "og"
+},
+"Bajo Iluminado": {
+"b": 0.45,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Interrogatorio": {
+"b": 0.06,
+"g": 1.11,
+"r": "oglsm"
+},
+"Bajo Lingote": {
+"b": 0.15,
+"g": 1.429,
+"r": "ogs"
+},
+"Bajo Mandibula Seca": {
+"b": 0.25,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Maton": {
+"b": 0.45,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Meteorito": {
+"b": 0.3,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Muela Rota": {
+"b": 0.22,
+"g": 1.546,
+"r": "ogs"
+},
+"Bajo Oro Falso": {
+"b": 0.02,
+"g": 1.047,
+"r": "og"
+},
+"Bajo Panza": {
+"b": 0.06,
+"g": 1.162,
+"r": "og"
+},
+"Bajo Paranoico": {
+"g": 1.6,
+"r": "gsmr"
+},
+"Bajo Penitencia": {
+"b": 0.39,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Pulso Muerto": {
+"b": 0.1,
+"g": 1.245,
+"r": "ogs"
+},
+"Bajo Sermon": {
+"b": 0.15,
+"g": 1.41,
+"r": "ogs"
+},
+"Bajo Sintetico M": {
+"b": 0.07,
+"g": 1.202,
+"r": "ogs"
+},
+"Bajo Slap Billete": {
+"b": 0.4,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Sub Juna": {
+"b": 0.45,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Sync Cruz": {
+"b": 0.34,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Synthwave Wacha": {
+"b": 0.45,
+"g": 1.6,
+"r": "og"
+},
+"Bajo Tres Cabezas": {
+"b": 0.17,
+"g": 1.426,
+"r": "ogs"
+},
+"Bajo Triangulo": {
+"b": 0.33,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo Turbina": {
+"b": 0,
+"g": 0.61,
+"r": "ogsm"
+},
+"Bajo de Goma Verde": {
+"b": 0.45,
+"g": 1.6,
+"r": "ogs"
+},
+"Bajo de Hangar": {
+"b": 0.42,
+"g": 1.6,
+"r": "ogs"
+},
+"Bestia Mecanica": {
+"g": 1.318,
+"r": "ogsm"
+},
+"Bombo Cuero": {
+"g": 1.6,
+"r": "ogcm"
+},
+"Bombo Oseo": {
+"g": 0.741,
+"r": "ogcm"
+},
+"Brass Cocodrilo": {
+"g": 1.084,
+"r": "gs"
+},
+"Brass FM de Barrio": {
+"g": 0.447,
+"r": "gm"
+},
+"Brass Pesado": {
+"g": 0.933,
+"r": "ogs"
+},
+"Brass Profetico": {
+"g": 0.944,
+"r": "gsm"
+},
+"Brass Trueno": {
+"g": 0.989,
+"r": "ogsm"
+},
+"Brass de Coliseo": {
+"g": 0.795,
+"r": "ogs"
+},
+"Brass de Pelicula": {
+"g": 0.484,
+"r": "gsmq"
+},
+"Brass de Piter": {
+"g": 0.966,
+"r": "s"
+},
+"Caida al Pantano": {
+"g": 0.933,
+"r": "gm"
+},
+"Caja Huesuda": {
+"g": 0.569,
+"r": "bcmr"
+},
+"Caja Musical Trap": {
+"g": 0.944,
+"r": "c"
+},
+"Campana Luna": {
+"g": 1.6,
+"r": "c"
+},
+"Campana Poly-Mod": {
+"g": 1.6,
+"r": "bc"
+},
+"Campana de Cristal": {
+"g": 0.479,
+"r": "m"
+},
+"Campana del Anillo": {
+"g": 0.724,
+"r": "bc"
+},
+"Campana del Pueblo": {
+"g": 0.955,
+"r": "c"
+},
+"Campanas Robot": {
+"g": 1.012,
+"r": ""
+},
+"Campanas de Ronda": {
+"g": 0.668,
+"r": ""
+},
+"Campanas del Ojo": {
+"g": 0.609,
+"r": "c"
+},
+"Campanazo Maldito": {
+"g": 0.692,
+"r": "gc"
+},
+"Campanilla Ritual": {
+"g": 1.244,
+"r": "bc"
+},
+"Cello Oculto": {
+"g": 0.669,
+"r": "gs"
+},
+"Cello Penitente": {
+"g": 1.216,
+"r": "s"
+},
+"Chapa Voladora": {
+"g": 1.035,
+"r": "c"
+},
+"Chillido Cocodrilo": {
+"g": 1.6,
+"r": "bs"
+},
+"Chirrido Laser": {
+"g": 0.617,
+"r": "bcm"
+},
+"Choque de Lunas": {
+"g": 0.977,
+"r": "bsr"
+},
+"Clave Profana": {
+"g": 1.6,
+"r": "bcm"
+},
+"Clavecin Bit": {
+"g": 0.861,
+"r": "bc"
+},
+"Clavecin Marciano": {
+"g": 1.175,
+"r": "bc"
+},
+"Clavecin Mason": {
+"g": 0.977,
+"r": "bcm"
+},
+"Clavi Arturito": {
+"g": 1.6,
+"r": "bcm"
+},
+"Clavi de Kroko": {
+"g": 1.6,
+"r": "m"
+},
+"Clavi de Pulpito": {
+"g": 1.6,
+"r": "cm"
+},
+"Clavinet Diamante": {
+"g": 1.096,
+"r": "cm"
+},
+"Contrabajo Bit": {
+"b": 0.39,
+"g": 1.6,
+"r": "og"
+},
+"Cornos de Neon": {
+"g": 0.55,
+"r": "osm"
+},
+"Cornos de Peluche": {
+"g": 1.6,
+"r": "ogs"
+},
+"Cornos de Saturno": {
+"g": 0.786,
+"r": "ogs"
+},
+"Coro Fantasma": {
+"g": 0.795,
+"r": "bsq"
+},
+"Coro Sectario": {
+"g": 0.851,
+"r": "sq"
+},
+"Coro Universo": {
+"g": 0.841,
+"r": "bsq"
+},
+"Coro de Calaveras": {
+"g": 0.531,
+"r": "bgsq"
+},
+"Coro de Cromo": {
+"g": 0.639,
+"r": "ogs"
+},
+"Cross Mod Planetario": {
+"g": 1.047,
+"r": "gs"
+},
+"Cuerda Floja": {
+"g": 1.259,
+"r": "bs"
+},
+"Cuerda Pulsada Calavera": {
+"g": 1.6,
+"r": "cm"
+},
+"Cuerda Solitaria": {
+"g": 0.841,
+"r": "s"
+},
+"Cuerdas Disco": {
+"g": 0.813,
+"r": "bsm"
+},
+"Cuerdas Hibridas": {
+"g": 0.776,
+"r": "ogs"
+},
+"Cuerdas Orbita": {
+"g": 0.851,
+"r": "sq"
+},
+"Cuerdas Piramide": {
+"g": 1.6,
+"r": "bs"
+},
+"Cuerdas Rosadas": {
+"g": 1.023,
+"r": "sq"
+},
+"Cuerdas Secas Juana": {
+"g": 1.6,
+"r": "s"
+},
+"Cuerdas Sotana": {
+"g": 0.617,
+"r": "smq"
+},
+"Cuerdas de Altar": {
+"g": 0.785,
+"r": "sq"
+},
+"Cuerdas de Cuero": {
+"g": 0.776,
+"r": "sm"
+},
+"Cuerdas de Grafito": {
+"g": 0.537,
+"r": "m"
+},
+"Cuerdas de Museo": {
+"g": 1.084,
+"r": "gls"
+},
+"Cuerdas de Saten": {
+"g": 1.6,
+"r": "smq"
+},
+"Cuerdas de Vigilia": {
+"g": 0.583,
+"r": "smq"
+},
+"Cuerdas del Charco": {
+"g": 0.758,
+"r": "smq"
+},
+"Cuerdas del Sello": {
+"g": 0.831,
+"r": "sq"
+},
+"Cuerdas del Velorio": {
+"g": 0.977,
+"r": "bsq"
+},
+"Cuerno Funerario": {
+"g": 0.596,
+"r": "ogs"
+},
+"Descenso al Templo": {
+"g": 0.861,
+"r": "ogcm"
+},
+"Despegue": {
+"g": 0.955,
+"r": "blsmr"
+},
+"Disparo": {
+"g": 1.6,
+"r": "bcmr"
+},
+"Drone Joystick": {
+"g": 0.733,
+"r": "blsmq"
+},
+"Drone del Fin del Mundo": {
+"g": 0.457,
+"r": "gsq"
+},
+"E.Piano Gastado": {
+"g": 0.822,
+"r": "ocm"
+},
+"E.Piano Lavado": {
+"g": 0.758,
+"r": "oc"
+},
+"E.Piano Platino": {
+"g": 0.537,
+"r": "om"
+},
+"E.Piano de Lujo": {
+"g": 0.813,
+"r": "om"
+},
+"Eco de Cripta": {
+"g": 0.804,
+"r": "sq"
+},
+"Eco de Pasillo": {
+"g": 1.6,
+"r": "bcmr"
+},
+"El Que La Mata": {
+"g": 0.977,
+"r": "bsq"
+},
+"Espejito": {
+"g": 1.6,
+"r": "bsq"
+},
+"Fanfarria Solar": {
+"g": 1.189,
+"r": "ogsm"
+},
+"Flauta Andina Bit": {
+"g": 0.676,
+"r": "sm"
+},
+"Flauta Astral": {
+"g": 0.733,
+"r": "s"
+},
+"Flauta FM": {
+"g": 0.933,
+"r": "os"
+},
+"Flauta Robot": {
+"g": 0.684,
+"r": "os"
+},
+"Flauta Rosa": {
+"g": 1.6,
+"r": "s"
+},
+"Flauta de Barro": {
+"g": 0.902,
+"r": "s"
+},
+"Flauta y Fantasma": {
+"g": 0.684,
+"r": "s"
+},
+"Fuga": {
+"g": 1.6,
+"r": "blr"
+},
+"Funk Mandibula": {
+"b": 0.19,
+"g": 1.528,
+"r": "ogs"
+},
+"Glissando Templario": {
+"g": 0.367,
+"r": "bs"
+},
+"Golpe 808 Kroko": {
+"b": 0.4,
+"g": 1.6,
+"r": "ogc"
+},
+"Golpe Metalico": {
+"g": 0.758,
+"r": "bgs"
+},
+"Gota Verde": {
+"g": 1.6,
+"r": "cm"
+},
+"Gota de Agua": {
+"g": 1.6,
+"r": "ogcm"
+},
+"Gotas Acidas": {
+"g": 0.408,
+"r": "s"
+},
+"Guitarra Nylon M": {
+"g": 1.175,
+"r": "c"
+},
+"Hi-Hat de Juna": {
+"g": 1.6,
+"r": "oc"
+},
+"Hoover Wacha": {
+"g": 1.6,
+"r": "gsr"
+},
+"Hueso contra Chapa": {
+"g": 0.638,
+"r": "br"
+},
+"Humo de Vela": {
+"g": 0.519,
+"r": "blsrq"
+},
+"Impacto Final": {
+"g": 0.331,
+"r": "gc"
+},
+"Juna Poseida": {
+"g": 1.216,
+"r": "bsmr"
+},
+"Kalimba Arturito": {
+"g": 0.841,
+"r": "oc"
+},
+"Kalimba Grillz": {
+"g": 1.334,
+"r": "oc"
+},
+"Kalimba Lunar": {
+"g": 0.785,
+"r": "om"
+},
+"Kroko y el Profeta": {
+"g": 1.497,
+"r": "ogs"
+},
+"Laser Matrix": {
+"g": 0.813,
+"r": "s"
+},
+"Lead Aleluya": {
+"g": 1.203,
+"r": "s"
+},
+"Lead Anillado": {
+"g": 0.389,
+"r": "s"
+},
+"Lead Blade Mason": {
+"g": 0.501,
+"r": "m"
+},
+"Lead Chicle": {
+"g": 1.135,
+"r": "bs"
+},
+"Lead Cinta": {
+"g": 0.716,
+"r": "sq"
+},
+"Lead Cola Larga": {
+"g": 0.758,
+"r": "s"
+},
+"Lead Colmillo": {
+"g": 1.161,
+"r": "bsm"
+},
+"Lead Cometa": {
+"g": 1.084,
+"r": "bsm"
+},
+"Lead Craneo": {
+"g": 0.538,
+"r": "bs"
+},
+"Lead Diamante": {
+"g": 0.661,
+"r": "s"
+},
+"Lead Diente de Oro": {
+"g": 0.537,
+"r": "s"
+},
+"Lead Digital M": {
+"g": 0.676,
+"r": "bsm"
+},
+"Lead Distorsion Fina": {
+"g": 0.49,
+"r": "bls"
+},
+"Lead Diva": {
+"g": 1.6,
+"r": "s"
+},
+"Lead Doble Alma": {
+"g": 1.202,
+"r": "s"
+},
+"Lead Escama Fina": {
+"g": 1.097,
+"r": "bs"
+},
+"Lead Gatillo": {
+"g": 0.75,
+"r": "bsm"
+},
+"Lead Hereje": {
+"g": 1.135,
+"r": "s"
+},
+"Lead Monaguillo": {
+"g": 0.609,
+"r": "os"
+},
+"Lead Pantano": {
+"g": 1.244,
+"r": "s"
+},
+"Lead Piramidion": {
+"g": 0.417,
+"r": "s"
+},
+"Lead Purpurina": {
+"g": 1.012,
+"r": "bs"
+},
+"Lead Quinta Columna": {
+"g": 1.072,
+"r": "bs"
+},
+"Lead Satelite": {
+"g": 0.912,
+"r": "s"
+},
+"Lead Sirena de Oro": {
+"g": 0.776,
+"r": "sm"
+},
+"Lead Sync Orbita": {
+"g": 0.831,
+"r": "bs"
+},
+"Lead Telescopio": {
+"g": 1.23,
+"r": "bs"
+},
+"Lead Tibia": {
+"g": 0.589,
+"r": "s"
+},
+"Lead Tres Sierras": {
+"g": 0.851,
+"r": "bsm"
+},
+"Lenguas de Fuego": {
+"g": 1.334,
+"r": "bsr"
+},
+"Licuadora": {
+"g": 1.6,
+"r": "ogsm"
+},
+"Lluvia Acida": {
+"g": 0.892,
+"r": "bsmr"
+},
+"Lluvia de Monedas": {
+"g": 1.071,
+"r": "bm"
+},
+"Lluvia de Satelites": {
+"g": 0.955,
+"r": "mrq"
+},
+"Mallet de Plastico": {
+"g": 0.55,
+"r": "cm"
+},
+"Mantra Roto": {
+"g": 1.6,
+"r": "ogsm"
+},
+"Maquina de la Verdad": {
+"g": 1.6,
+"r": "bsmr"
+},
+"Marimba Mental": {
+"g": 0.891,
+"r": "cm"
+},
+"Marimba Robot": {
+"g": 1.084,
+"r": "ocm"
+},
+"Martillazo": {
+"g": 1.6,
+"r": "gcm"
+},
+"Metal Ruidoso": {
+"g": 1.023,
+"r": "bgcm"
+},
+"Metales Blindados": {
+"g": 0.716,
+"r": "glsm"
+},
+"Metales Fosiles": {
+"g": 0.496,
+"r": "ogsm"
+},
+"Metales Glitter": {
+"g": 1.6,
+"r": "og"
+},
+"Metales Stab": {
+"g": 1.6,
+"r": "gm"
+},
+"Metales del Ojo": {
+"g": 0.531,
+"r": "gsmq"
+},
+"Metales y Digital": {
+"g": 0.623,
+"r": "bs"
+},
+"Modem de Barrio": {
+"g": 0.335,
+"r": "bsr"
+},
+"Moscas del Charco": {
+"g": 1.174,
+"r": "bsq"
+},
+"Motor Fuera de Borda": {
+"g": 1.6,
+"r": "ogs"
+},
+"Murmullo de Fieles": {
+"g": 1.6,
+"r": "sq"
+},
+"Niebla Industrial": {
+"g": 0.676,
+"r": "gsmq"
+},
+"Oboe del Charco": {
+"g": 1.532,
+"r": "s"
+},
+"Ojo Electrico": {
+"g": 0.708,
+"r": "bsq"
+},
+"Ojo que Todo lo Ve": {
+"g": 0.525,
+"r": "blcmrq"
+},
+"Organo Embrujado": {
+"g": 0.473,
+"r": "smq"
+},
+"Organo Gate": {
+"g": 0.603,
+"r": "bs"
+},
+"Organo Iglesia Bit": {
+"g": 0.813,
+"r": "os"
+},
+"Organo Iluminado": {
+"g": 0.452,
+"r": "s"
+},
+"Organo Nebulosa": {
+"g": 0.708,
+"r": "g"
+},
+"Organo Plata": {
+"g": 1.122,
+"r": "os"
+},
+"Organo Rosita": {
+"g": 0.462,
+"r": "s"
+},
+"Organo de Arturito": {
+"g": 0.813,
+"r": "s"
+},
+"Organo de Barro": {
+"g": 0.583,
+"r": "os"
+},
+"Organo de Capilla": {
+"g": 0.537,
+"r": "os"
+},
+"Organo de Misa": {
+"g": 0.576,
+"r": "s"
+},
+"Organo del Culpable": {
+"g": 0.501,
+"r": "s"
+},
+"Organo del Osario": {
+"g": 0.383,
+"r": "s"
+},
+"Oxido en el Aire": {
+"g": 0.923,
+"r": "lsrq"
+},
+"Pad Agujero Negro": {
+"g": 1.0,
+"r": "ogsq"
+},
+"Pad Aire Rosado": {
+"g": 0.871,
+"r": "sq"
+},
+"Pad Algodon": {
+"g": 0.758,
+"r": "ogsq"
+},
+"Pad Botella": {
+"g": 0.609,
+"r": "ogsq"
+},
+"Pad Cadena de Oro": {
+"g": 0.922,
+"r": "ogmq"
+},
+"Pad Catacumba": {
+"g": 0.716,
+"r": "ogsq"
+},
+"Pad Catedral": {
+"g": 0.923,
+"r": "glsmq"
+},
+"Pad Cienaga": {
+"g": 0.966,
+"r": "ogsq"
+},
+"Pad Coartada": {
+"g": 0.776,
+"r": "glsmq"
+},
+"Pad Cristal Roto": {
+"g": 0.977,
+"r": "ogsmq"
+},
+"Pad Cuerdas y Coro": {
+"g": 0.881,
+"r": "gsq"
+},
+"Pad Doble Chorus": {
+"g": 1.084,
+"r": "gsq"
+},
+"Pad Eclipse Total": {
+"g": 0.75,
+"r": "ogsq"
+},
+"Pad Encaje": {
+"g": 1.6,
+"r": "bsq"
+},
+"Pad Expediente X": {
+"g": 1.6,
+"r": "lsq"
+},
+"Pad Fosa": {
+"g": 0.501,
+"r": "ogsq"
+},
+"Pad Hermandad": {
+"g": 0.408,
+"r": "ogsq"
+},
+"Pad Hielo": {
+"g": 0.716,
+"r": "ogsq"
+},
+"Pad Hueco Lunar": {
+"g": 0.447,
+"r": "ogmq"
+},
+"Pad Hueso Blando": {
+"g": 0.437,
+"r": "ogsq"
+},
+"Pad Iluminado": {
+"g": 0.556,
+"r": "gsmq"
+},
+"Pad Incienso": {
+"g": 0.841,
+"r": "oglsmq"
+},
+"Pad Mansion": {
+"g": 0.668,
+"r": "sq"
+},
+"Pad Mercurio": {
+"g": 0.653,
+"r": "ogsq"
+},
+"Pad Nebulosa Fria": {
+"g": 0.795,
+"r": "gsq"
+},
+"Pad Niebla de Panteon": {
+"g": 0.624,
+"r": "ogsq"
+},
+"Pad Perdon": {
+"g": 0.923,
+"r": "ogsq"
+},
+"Pad Purgatorio": {
+"g": 1.071,
+"r": "ogsq"
+},
+"Pad Ritual Lento": {
+"g": 0.519,
+"r": "gsmq"
+},
+"Pad Saturno": {
+"g": 0.668,
+"r": "gsmq"
+},
+"Pad Seda y Pistola": {
+"g": 0.603,
+"r": "ogsq"
+},
+"Pad Templo Mayor": {
+"g": 0.742,
+"r": "ogsq"
+},
+"Pad Terciopelo Azul": {
+"g": 0.861,
+"r": "gsmq"
+},
+"Pad Tres Capas": {
+"g": 0.902,
+"r": "bgsq"
+},
+"Pad Velo": {
+"g": 1.6,
+"r": "sq"
+},
+"Pad Via Lactea": {
+"g": 0.822,
+"r": "ogsmq"
+},
+"Pad Vitral": {
+"g": 0.589,
+"r": "gsq"
+},
+"Pad de Aire": {
+"g": 0.861,
+"r": "gsmq"
+},
+"Pad de la Wacha": {
+"g": 1.047,
+"r": "gsq"
+},
+"Pad que Respira": {
+"g": 0.75,
+"r": "gsmq"
+},
+"Palmas de la Wacha": {
+"g": 1.6,
+"r": "bcmr"
+},
+"Percusion Metalica Ritual": {
+"g": 1.6,
+"r": "bcm"
+},
+"Piano House Arturito": {
+"g": 0.978,
+"r": "c"
+},
+"Piano Neblina": {
+"g": 0.49,
+"r": "c"
+},
+"Piano Pad Noventoso": {
+"g": 0.684,
+"r": "m"
+},
+"Piano de Barrio": {
+"g": 0.468,
+"r": "oc"
+},
+"Piano de Medianoche": {
+"g": 0.708,
+"r": "c"
+},
+"Piano de Tines Trap": {
+"g": 0.631,
+"r": "oc"
+},
+"Piano y Mallet": {
+"g": 0.684,
+"r": "c"
+},
+"Pizzicato FM": {
+"g": 1.6,
+"r": "ocm"
+},
+"Pizzicato de Orquesta": {
+"g": 1.6,
+"r": "cm"
+},
+"Platillo Falso": {
+"g": 1.059,
+"r": "bcm"
+},
+"Platillo Oxidado": {
+"g": 0.776,
+"r": "bcmr"
+},
+"Pluck Arpegiado": {
+"g": 1.6,
+"r": "gsm"
+},
+"Pluck Asteroide": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Burbuja": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Caramelo": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Casquillo": {
+"g": 1.6,
+"r": "ocm"
+},
+"Pluck Clavo": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Cometa Frio": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Compas y Escuadra": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Costilla": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Cristal Sucio": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Cristal y Carne": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Hostia": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Lata": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Mordisco": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Ojo Rapido": {
+"g": 1.6,
+"r": "bcm"
+},
+"Pluck Quilate": {
+"g": 1.6,
+"r": "ocm"
+},
+"Pluck Reptil": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Rosario": {
+"g": 1.6,
+"r": "cm"
+},
+"Pluck Silenciador": {
+"g": 1.6,
+"r": "bcm"
+},
+"Pluck Vela": {
+"g": 1.6,
+"r": "ocm"
+},
+"Pluck Vertebra": {
+"g": 1.6,
+"r": "bcm"
+},
+"Polvo Estelar": {
+"g": 1.6,
+"r": "bsmrq"
+},
+"Polvo de Anillos": {
+"g": 1.096,
+"r": "bsrq"
+},
+"Polvo de Diamante": {
+"g": 0.841,
+"r": "bsq"
+},
+"Portazo de Boveda": {
+"g": 0.468,
+"r": "bgcmr"
+},
+"Pulso Profundo": {
+"g": 0.676,
+"r": "oglsmq"
+},
+"Pulso Satelite": {
+"g": 1.6,
+"r": "bcm"
+},
+"Quinta Podrida": {
+"g": 1.047,
+"r": "s"
+},
+"Radar Roto": {
+"g": 1.6,
+"r": "ogsm"
+},
+"Radio Clandestina": {
+"g": 0.977,
+"r": "blsmrq"
+},
+"Rayo Fosil": {
+"g": 1.035,
+"r": "bcmr"
+},
+"Reese Blindado": {
+"g": 1.532,
+"r": "ogs"
+},
+"Reese Rosado": {
+"b": 0.08,
+"g": 1.188,
+"r": "ogs"
+},
+"Reese del Pantano": {
+"g": 1.6,
+"r": "ogs"
+},
+"Repetidor Oscuro": {
+"g": 1.244,
+"r": "bsmr"
+},
+"Respiracion de Calavera": {
+"g": 0.596,
+"r": "bsmrq"
+},
+"Robot Calavera": {
+"g": 0.684,
+"r": "bsmr"
+},
+"Robot Descompuesto": {
+"g": 0.75,
+"r": "ogsm"
+},
+"Robot Enamorado": {
+"g": 0.776,
+"r": "sm"
+},
+"Robot y Espectro": {
+"g": 0.933,
+"r": "sq"
+},
+"Ruido del Espectro": {
+"g": 0.785,
+"r": "bsmrq"
+},
+"Saxo Oxidado": {
+"g": 0.55,
+"r": "s"
+},
+"Silbato de Plata": {
+"g": 1.203,
+"r": "s"
+},
+"Silbidito": {
+"g": 1.259,
+"r": "s"
+},
+"Silbido Autooscilante": {
+"g": 0.457,
+"r": "bsmrq"
+},
+"Silbido de Pantano": {
+"g": 0.966,
+"r": "os"
+},
+"Silbido de Tumba": {
+"g": 0.389,
+"r": "s"
+},
+"Sirena Marciana": {
+"g": 0.394,
+"r": "s"
+},
+"Sirena Policia": {
+"g": 0.831,
+"r": "ogsmq"
+},
+"Sirena Sepulcral": {
+"g": 0.343,
+"r": "ogs"
+},
+"Sirena de Barco": {
+"g": 0.881,
+"r": "gsq"
+},
+"Slap Bajo M": {
+"b": 0.45,
+"g": 1.6,
+"r": "og"
+},
+"Slap Robot": {
+"b": 0.45,
+"g": 1.6,
+"r": "og"
+},
+"Slap de Kroko": {
+"g": 1.6,
+"r": "og"
+},
+"Spray": {
+"g": 1.6,
+"r": "bsrq"
+},
+"Stab Dos Mundos": {
+"g": 1.6,
+"r": "bcm"
+},
+"Stab Escamoso": {
+"g": 1.6,
+"r": "cmr"
+},
+"Stab Galaxia": {
+"g": 1.6,
+"r": "bm"
+},
+"Stab Mausoleo": {
+"g": 1.6,
+"r": "cm"
+},
+"Stab Ofertorio": {
+"g": 1.6,
+"r": "m"
+},
+"Stab Rave Wacha": {
+"g": 1.6,
+"r": "bcm"
+},
+"Stab Secreto": {
+"g": 1.6,
+"r": "cm"
+},
+"Stab Supernova": {
+"g": 1.6,
+"r": "bcm"
+},
+"Stab Tres Bestias": {
+"g": 1.012,
+"r": ""
+},
+"Stab a Quemarropa": {
+"g": 1.122,
+"r": "bcm"
+},
+"Sub Cloaca": {
+"b": 0.4,
+"g": 1.6,
+"r": "ogs"
+},
+"Sub Sospechoso": {
+"b": 0.08,
+"g": 1.202,
+"r": "ogs"
+},
+"Sub con Mordida": {
+"g": 1.6,
+"r": "ogs"
+},
+"Subida de Rubor": {
+"g": 1.216,
+"r": "bglsmr"
+},
+"Subida del Infierno": {
+"g": 0.468,
+"r": "blsmr"
+},
+"Susurro de Iniciados": {
+"g": 0.861,
+"r": "bsmrq"
+},
+"Sync Sagrado": {
+"g": 1.174,
+"r": "bs"
+},
+"Taller de Arturito": {
+"g": 1.6,
+"r": "smq"
+},
+"Tambor de Lata": {
+"g": 1.6,
+"r": "bgcm"
+},
+"Teclas Confesion": {
+"g": 0.955,
+"r": ""
+},
+"Teclas Estacion": {
+"g": 0.708,
+"r": ""
+},
+"Teclas Labial": {
+"g": 0.912,
+"r": ""
+},
+"Teclas Logia": {
+"g": 0.583,
+"r": ""
+},
+"Teclas Noventa": {
+"g": 1.6,
+"r": ""
+},
+"Teclas Sacristia": {
+"g": 1.012,
+"r": ""
+},
+"Teclas de Marfil": {
+"g": 0.944,
+"r": "o"
+},
+"Teclas de Motel": {
+"g": 1.122,
+"r": "cm"
+},
+"Teclas de Vidrio": {
+"g": 0.902,
+"r": "oc"
+},
+"Telefono Muerto": {
+"g": 0.795,
+"r": "gsq"
+},
+"Templo Digital": {
+"g": 0.871,
+"r": "gsmq"
+},
+"Teremin Culpable": {
+"g": 0.537,
+"r": "os"
+},
+"Tom Reptil": {
+"g": 1.148,
+"r": "bgcmr"
+},
+"Trombones de Logia": {
+"g": 0.708,
+"r": "ogs"
+},
+"Trompas Bit": {
+"g": 0.861,
+"r": "ogs"
+},
+"Trompas del Juicio": {
+"g": 0.881,
+"r": "ogs"
+},
+"Trompeta Reptil": {
+"g": 0.811,
+"r": "gs"
+},
+"Trompetas del Sello": {
+"g": 0.902,
+"r": "s"
+},
+"Trueno Celestial": {
+"g": 0.804,
+"r": "bsmrq"
+},
+"Unisono Divino": {
+"g": 1.059,
+"r": "bsm"
+},
+"Vibrafono Arturito": {
+"g": 0.669,
+"r": "o"
+},
+"Vibrafono Joya": {
+"g": 0.813,
+"r": "oc"
+},
+"Vibrato Sucio": {
+"g": 1.012,
+"r": "bsrq"
+},
+"Vidrio y Terciopelo": {
+"g": 0.891,
+"r": "ogsmq"
+},
+"Viento Verde": {
+"g": 1.6,
+"r": "smrq"
+},
+"Viento de Ultratumba": {
+"g": 0.725,
+"r": "bmrq"
+},
+"Violin Laser": {
+"g": 0.624,
+"r": "s"
+},
+"Violin Profano": {
+"g": 0.668,
+"r": "s"
+},
+"Violin de Alambre": {
+"g": 0.944,
+"r": "bsr"
+},
+"Violin de Pantano": {
+"g": 1.217,
+"r": "s"
+},
+"Voz del Mas Alla": {
+"g": 1.6,
+"r": "ogs"
+},
+"Wacha en Trap": {
+"g": 0.519,
+"r": ""
+},
+"Wobble Asesino": {
+"b": 0.45,
+"g": 1.6,
+"r": "ogsmq"
+},
+"Xilofon de Huesos": {
+"g": 1.096,
+"r": "cm"
+}
+}

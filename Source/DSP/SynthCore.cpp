@@ -33,6 +33,8 @@ SynthCore::SynthCore (AudioProcessorValueTreeState& state)
     for (int m = 0; m < numMacros; ++m)
         macroRaw[(size_t) m] = ModMatrix::raw (state, ids::macro (m));
     characterRaw = ModMatrix::raw (state, ids::character);
+    for (int i = 0; i < numFx; ++i) fxRaw[(size_t) i] = ModMatrix::raw (state, ids::fx (i));
+    bypassRaw = ModMatrix::raw (state, ids::fxBypass);
 }
 
 SynthCore::~SynthCore() = default;
@@ -49,6 +51,16 @@ void SynthCore::prepare (double sr, int)
     spaceSmooth.reset (sr, 0.05);
     for (auto& l : levelSmooth) l.reset (sr, 0.02);
     bodyLowL.z = bodyLowR.z = 0.0f;
+    const bool clean = bypassRaw->load() > 0.5f;
+    auto start = [&] (SmoothedValue<float>& v, int i) { v.reset (sr, 0.02); v.setCurrentAndTargetValue (! clean && fxRaw[(size_t) i]->load() > 0.5f ? 1.0f : 0.0f); };
+    start (charMix, 0); start (bodyMix, 1); start (widthMix, 4); reverbIdle = true;
+}
+
+/** Limitador transparente para el sonido limpio: no toca nada hasta 0.8 y dobla suave hasta 1. */
+static inline float cleanLimit (float x)
+{
+    const float a = std::abs (x); if (a <= 0.8f) return x;
+    return (x < 0 ? -1.0f : 1.0f) * (0.8f + 0.2f * std::tanh ((a - 0.8f) * 5.0f));
 }
 
 int SynthCore::activeVoiceCount() const noexcept
@@ -67,6 +79,8 @@ bool SynthCore::voiceBusy (int slot) const
 
 void SynthCore::readParameters()
 {
+    uint32 onBits = 0; for (int e = 0; e < numEngines; ++e) if (onRaw[(size_t) e]->load() > 0.5f) onBits |= 1u << e;
+    const uint32 solo = soloMask.load (std::memory_order_relaxed) & onBits;      // un SOLO en un motor apagado no calla al resto
     for (int e = 0; e < numEngines; ++e)
     {
         engineOn[(size_t) e] = onRaw[(size_t) e]->load() > 0.5f;
@@ -82,8 +96,13 @@ void SynthCore::readParameters()
             }
         prevOn[(size_t) e] = engineOn[(size_t) e];
         engineLevel[(size_t) e] = levelRaw[(size_t) e]->load();
-        levelSmooth[e].setTargetValue (engineOn[(size_t) e] ? engineLevel[(size_t) e] : 0.0f);
+        const uint32 bit = 1u << e;
+        const bool heard = (solo == 0 || (solo & bit) != 0) && (muteMask.load (std::memory_order_relaxed) & bit) == 0;
+        levelSmooth[e].setTargetValue (engineOn[(size_t) e] && heard ? engineLevel[(size_t) e] : 0.0f);
     }
+    const bool clean = bypassRaw->load() > 0.5f;
+    for (size_t i = 0; i < (size_t) numFx; ++i) fxOn[i] = ! clean && fxRaw[i]->load() > 0.5f;
+    charMix.setTargetValue (fxOn[0] ? 1.0f : 0.0f); bodyMix.setTargetValue (fxOn[1] ? 1.0f : 0.0f); widthMix.setTargetValue (fxOn[4] ? 1.0f : 0.0f);
     for (int m = 0; m < numMacros; ++m) macro[(size_t) m] = macroRaw[(size_t) m]->load();
     character = characterRaw->load();
 
@@ -92,13 +111,13 @@ void SynthCore::readParameters()
     mod.brightnessOct = (macro[brightness] - 0.5f) * 4.0f;
     mod.attackMul = std::exp2 ((macro[attack] - 0.5f) * 6.0f);
     mod.releaseMul = std::exp2 ((macro[release] - 0.5f) * 6.0f);
-    mod.movement = macro[movement] * macro[movement];
-    mod.texture = macro[texture] * macro[texture];
+    mod.movement = fxOn[3] ? macro[movement] * macro[movement] : 0.0f;
+    mod.texture = fxOn[2] ? macro[texture] * macro[texture] : 0.0f;
     mod.bendSemis = bend * 2.0f;
     mod.modWheel = modWheel;
 
     const float wet = macro[space] * macro[space] * 0.55f;
-    spaceSmooth.setTargetValue (wet);
+    spaceSmooth.setTargetValue (fxOn[5] ? wet : 0.0f);
     reverbParams.roomSize = 0.55f + macro[space] * 0.4f;
     reverbParams.damping = 0.45f;
     reverbParams.width = 0.5f + macro[width] * 0.5f;
@@ -326,12 +345,21 @@ void SynthCore::process (AudioBuffer<float>& buffer, MidiBuffer& midi)
     const float crushAmt = broken ? (character - 0.75f) * 4.0f : 0.0f;  // 0..1
     const float levels = std::exp2 (12.0f - crushAmt * 7.0f);
     const int hold = 1 + (int) (crushAmt * 5.0f);
+    const bool processed = ! charMix.isSmoothing() && charMix.getTargetValue() > 0.5f && ! bodyMix.isSmoothing() && bodyMix.getTargetValue() > 0.5f;
+    if (charMix.isSmoothing() || charMix.getTargetValue() < 0.5f)
+    {   // compensacion: cuanto sube CHARACTER una nota de nivel medio, para que apagarlo no "pierda" solo por volumen
+        float in2 = 0.0f, out2 = 0.0f;
+        for (int k = 0; k < 32; ++k) { const float x = 0.15f * std::sin (twoPi * ((float) k + 0.5f) / 32.0f), y = softClip (softClip (x * drive) * makeup); in2 += x * x; out2 += y * y; }
+        charComp = std::sqrt (out2 / in2);
+    }
 
     for (int i = 0; i < total; ++i)
     {
         float l = left[i], r = right[i];
-        l += bodyLowL.lowpass (l, bodyCoeff) * bodyGain * 1.2f;
-        r += bodyLowR.lowpass (r, bodyCoeff) * bodyGain * 1.2f;
+        const float bm = processed ? 1.0f : bodyMix.getNextValue(), cm = processed ? 1.0f : charMix.getNextValue();
+        l += bodyLowL.lowpass (l, bodyCoeff) * bodyGain * 1.2f * bm;
+        r += bodyLowR.lowpass (r, bodyCoeff) * bodyGain * 1.2f * bm;
+        const float dryL = l, dryR = r;
         l = softClip (l * drive) * makeup;
         r = softClip (r * drive) * makeup;
         if (broken)
@@ -340,12 +368,14 @@ void SynthCore::process (AudioBuffer<float>& buffer, MidiBuffer& midi)
             l = std::round (crushHoldL * levels) / levels;
             r = std::round (crushHoldR * levels) / levels;
         }
+        if (! processed) { l = l * cm + dryL * charComp * (1.0f - cm); r = r * cm + dryR * charComp * (1.0f - cm); }
         left[i] = l; right[i] = r;
     }
 
     // reverb en paralelo (ESPACIO); se saltea si esta en cero
     if (spaceSmooth.getTargetValue() > 0.0005f || spaceSmooth.isSmoothing())
     {
+        if (reverbIdle) { reverb.reset(); reverbIdle = false; }   // que no vuelva una cola vieja
         std::array<float, maxBlock> wetL {}, wetR {};
         for (int startI = 0; startI < total; startI += maxBlock)
         {
@@ -361,10 +391,11 @@ void SynthCore::process (AudioBuffer<float>& buffer, MidiBuffer& midi)
             }
         }
     }
-    else spaceSmooth.skip (total);
+    else { spaceSmooth.skip (total); reverbIdle = true; }
 
     // limitador suave de salida
-    for (int i = 0; i < total; ++i) { left[i] = softClip (left[i]); right[i] = softClip (right[i]); }
+    if (charMix.getTargetValue() > 0.5f) for (int i = 0; i < total; ++i) { left[i] = softClip (left[i]); right[i] = softClip (right[i]); }
+    else                                 for (int i = 0; i < total; ++i) { left[i] = cleanLimit (left[i]); right[i] = cleanLimit (right[i]); }
     ignoreUnused (space);
 }
 
@@ -382,7 +413,7 @@ void SynthCore::renderChunk (float* left, float* right, int n)
     mod.lfo = lfoBuf.data();
 
     enum { width = 4 };
-    const float widthAmt = macro[width];
+    const float widthAmt = macro[width] * (widthMix.isSmoothing() ? widthMix.skip (n) : widthMix.getTargetValue());
 
     // niveles por motor (suavizados) para este tramo
     std::array<float, numEngines> lvl {};

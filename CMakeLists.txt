@@ -99,6 +99,9 @@ set(FLIPPER_SOURCES
     Source/Core/PresetManager.cpp
     Source/Core/FactoryPresets.cpp
     Source/Core/SoundProbe.cpp
+    Source/Core/LayerAnalysis.cpp
+    Source/Core/Bench.cpp
+    Source/Core/GeneratorV2.cpp
     Source/Core/PinballSfx.cpp
     Source/Anim/AnimationLayer.cpp
     Source/DSP/MinimoogEngine.cpp

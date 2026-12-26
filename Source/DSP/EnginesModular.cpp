@@ -82,7 +82,7 @@ void Arp2600Engine::render (int s, float* out, int n, const BlockMod& m)
     for (int i = 0; i < n; ++i)
     {
         x.note += (x.target - x.note) * gc;
-        const float adsr = x.adsr.process (p[a] * m.attackMul, p[d], p[s], p[r] * m.releaseMul, fs);
+        const float adsr = x.adsr.process (p[a] * m.attackMul, p[d], p[arp::s], p[r] * m.releaseMul, fs);
         const float ar = x.ar.process (p[arA] * m.attackMul, 0.001f, 1.0f, p[arR] * m.releaseMul, fs);
         const float wn = x.noise.next();
         x.pink += (wn - x.pink) * pinkCoeff;

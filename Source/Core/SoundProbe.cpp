@@ -29,6 +29,12 @@ void SoundProbe::measure (int key, const Snapshot& s, std::function<void (SoundD
     Job j; j.key = key; j.sound = s; j.onDna = std::move (cb); queue.push_back (std::move (j)); pump();
 }
 
+void SoundProbe::layers (const Snapshot& s, int note, std::function<void (std::vector<Layer>)> cb)
+{
+    queue.erase (std::remove_if (queue.begin(), queue.end(), [] (const Job& j) { return j.onLayers != nullptr; }), queue.end());
+    Job j; j.sound = s; j.note = note; j.onLayers = std::move (cb); j.bench = std::make_shared<Bench>(); queue.push_back (std::move (j)); pump();
+}
+
 void SoundProbe::prepareTwin (const Snapshot& s)
 {
     if (twin == nullptr) twin = std::make_unique<FlipperProcessor>();
@@ -38,7 +44,8 @@ void SoundProbe::pump()
 {
     if (busy || queue.empty()) return;
     job = std::move (queue.front()); queue.pop_front(); busy = true;
-    prepareTwin (job.sound); notify();                       // el hilo solo toca la copia mientras busy = true
+    if (! job.onLayers) prepareTwin (job.sound);
+    notify();                       // el hilo solo toca la copia mientras busy = true
 }
 
 static MidiMessageSequence phrase (bool bass)
@@ -69,6 +76,11 @@ void SoundProbe::run()
     {
         wait (-1); if (threadShouldExit()) return;
         if (! busy) continue;
+        if (job.onLayers)
+        {
+            LayerAnalysis a; for (int e = 0; e < numEngines && ! threadShouldExit(); ++e) for (auto& [id, v] : job.sound) if (v > 0.5f && id == ids::engineOn (e)) { a.add (e, job.bench->solo (job.sound, e, job.note), Bench::rate, Bench::noteOff); break; }
+            a.evaluate(); job.found = std::move (a.layers); if (threadShouldExit()) return; triggerAsyncUpdate(); continue;
+        }
         job.audio = std::make_shared<AudioBuffer<float>> (2, roundToInt ((job.onAudio ? 3.4 : 2.3) * job.rate));
         render (*job.audio, job.rate, job.onAudio ? phrase (job.bass) : testNote());
         if (threadShouldExit()) return;
@@ -80,7 +92,7 @@ void SoundProbe::run()
 void SoundProbe::handleAsyncUpdate()
 {
     Job done = std::move (job); job = {}; busy = false; pump();
-    if (done.onAudio) done.onAudio (done.audio); if (done.onDna) done.onDna (done.dna);
+    if (done.onAudio) done.onAudio (done.audio); if (done.onDna) done.onDna (done.dna); if (done.onLayers) done.onLayers (done.found);
 }
 
 SoundDna SoundProbe::analyse (const AudioBuffer<float>& a, double sr, double off)

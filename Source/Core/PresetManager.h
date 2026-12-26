@@ -21,7 +21,17 @@ public:
         Snapshot values;
         std::array<bool, numEngines> engineOn {};
         float character = 0.5f;
+        // ficha (V2). En un preset propio puede venir vacia.
+        char family = 0, use = 0;                    // ver familyName / useText
+        juce::String roles, traits, description;     // roles: una letra por motor encendido, en orden
     };
+
+    static constexpr const char* families = "BLPDKRSTFX";
+    static juce::String familyName (char);           // B = BAJOS ... (ya traducido)
+    static juce::String useText (char);
+    static juce::String traitText (char);
+    static juce::String synthesisType (int engine);
+    juce::File save (const juce::String& name, const juce::String& category, const juce::String& tags, bool favorite, const Snapshot&, const juce::String& roles, const juce::String& description);
 
     static const juce::StringArray& categories();   // ANALÓGICO, FM, PCM, MODULAR, HÍBRIDO
     static juce::String categoryFor (const Snapshot&);
@@ -30,7 +40,8 @@ public:
     static juce::File defaultFolder();
 
     void rescan();
-    void setFactory (std::vector<Preset> list) { factory = std::move (list); }
+    void setFactory (const std::vector<Preset>& list) { factory = &list; }
+    void setFactory (std::vector<Preset>&&) = delete;
     const std::vector<Preset>& all() const noexcept { return presets; }
 
     juce::File save (const juce::String& name, const juce::String& category,
@@ -41,7 +52,8 @@ public:
 private:
     static bool read (const juce::File&, Preset&);
     juce::File folder;
-    std::vector<Preset> presets, factory;
+    std::vector<Preset> presets;
+    const std::vector<Preset>* factory = nullptr;   // la misma lista para todas las copias del plugin
     juce::StringArray factoryFavourites() const;
 };
 }

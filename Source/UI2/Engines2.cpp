@@ -97,6 +97,35 @@ struct Lcd2 : Control
     }
 };
 
+/** Muestras del M1: las 11 de siempre y las 16 nuevas en una sola lista (son dos parametros por dentro). */
+struct Samples2 : Component
+{
+    Samples2 (Context& c, const String& source) : ctx (c),
+        wave (*c.proc.state.getParameter (source + "wave"), [this] (float v) { w = roundToInt (v); repaint(); }, nullptr),
+        extra (*c.proc.state.getParameter (source + "extra"), [this] (float v) { x = roundToInt (v); repaint(); }, nullptr)
+    { names = dsp::M1Engine::sampleNames(); names.addArray (dsp::M1Engine::extraNames()); getProperties().set ("help", source + "wave"); setMouseCursor (MouseCursor::PointingHandCursor); wave.sendInitialUpdate(); extra.sendInitialUpdate(); }
+    static constexpr int orig = dsp::M1Engine::numOriginal;
+    int index() const { return x > 0 ? orig - 1 + x : w; }
+    void choose (int i)
+    {
+        if (ctx.learn != 0 || i == index()) return; ctx.proc.pushHistory();
+        if (i < orig) { extra.setValueAsCompleteGesture (0); wave.setValueAsCompleteGesture ((float) i); } else extra.setValueAsCompleteGesture ((float) (i - orig + 1));
+    }
+    void mouseDown (const MouseEvent& e) override
+    {
+        if (e.mods.isPopupMenu()) return; const int n = names.size(); if (e.x < 40 || e.x > getWidth() - 40) { choose ((index() + (e.x < 40 ? n - 1 : 1)) % n); return; }
+        PopupMenu m; m.setLookAndFeel (&getLookAndFeel()); for (int i = 0; i < n; ++i) { if (i == 0) m.addSectionHeader (pk ("LAS DE SIEMPRE", "ORIGINALS")); if (i == orig) { m.addColumnBreak(); m.addSectionHeader (pk ("NUEVAS", "NEW")); } m.addItem (i + 1, i18n::tr (names[i]), true, i == index()); }
+        m.showMenuAsync (PopupMenu::Options().withTargetComponent (this), [z = SafePointer<Samples2> (this)] (int r) { if (z && r > 0) z->choose (r - 1); });
+    }
+    void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { choose (jlimit (0, names.size() - 1, index() + (d.deltaY > 0 ? -1 : 1))); }
+    void paint (Graphics& g) override
+    {
+        auto b = getLocalBounds().toFloat(); scopeFrame (g, b); g.setColour (Colour (0xff9bb860)); g.fillPath (arrow ({ 12, b.getCentreY() - 5, 9, 10 }, 0)); g.fillPath (arrow ({ b.getRight() - 21, b.getCentreY() - 5, 9, 10 }, 1));
+        v2::text (g, String (index() + 1).paddedLeft ('0', 2) + "  " + i18n::tr (names[index()]), b, Face::c700, 16, Colour (0xffd6f08a));
+    }
+    Context& ctx; StringArray names; int w = 0, x = 0; ParameterAttachment wave, extra;
+};
+
 //============================================================================== base de las paginas
 class Page2 : public EnginePage2
 {
@@ -400,10 +429,10 @@ struct ArturitoPage : Page2
         for (int s = 1; s <= 2; ++s)
         {
             const String n ("s" + String (s) + "_"), w (pk ("FUENTE ", "SOURCE ") + String (s) + " "); const float x = s == 1 ? 16.0f : 408.0f; mod (x, 136, 380, 250, w.trim() + u8 (" · PCM"));
-            extras.add (pre + n + "wave"); put (std::make_unique<Lcd2> (ctx, pre + n + "wave"), { x + 14, 162, 352, 34 });
-            G ({ x + 14, 204, 352, 62 }, { n + "wave" }, [this, n] (Graphics& g, Rectangle<float> b)
+            extras.add (pre + n + "wave"); extras.add (pre + n + "extra"); put (std::make_unique<Samples2> (ctx, pre + n), { x + 14, 162, 352, 34 });
+            G ({ x + 14, 204, 352, 62 }, { n + "wave", n + "extra" }, [this, n] (Graphics& g, Rectangle<float> b)
             {   // la muestra de verdad: picos de sus datos
-                const auto& ms = dsp::M1Engine::multisamples()[(size_t) raw (n + "wave")].data; const int W = (int) b.getWidth() - 4; float top = 0.001f; for (auto q : ms) top = jmax (top, std::abs (q));
+                const auto& ms = dsp::M1Engine::multisamples()[raw (n + "extra") > 0.5f ? (size_t) (dsp::M1Engine::numOriginal - 1 + (int) raw (n + "extra")) : (size_t) raw (n + "wave")].data; const int W = (int) b.getWidth() - 4; float top = 0.001f; for (auto q : ms) top = jmax (top, std::abs (q));
                 g.setColour (acc); for (int i = 0; i < W; i += 2) { float m = 0; for (size_t k = ms.size() * (size_t) i / (size_t) W; k < jmin (ms.size(), ms.size() * (size_t) (i + 2) / (size_t) W); ++k) m = jmax (m, std::abs (ms[k])); const float h = jmax (1.0f, m / top * (b.getHeight() - 14)); g.fillRect (b.getX() + 2 + (float) i, b.getCentreY() - h * 0.5f, 1.4f, h); }
             });
             K (n + "level", x + 74, 276, 56, "NIVEL", w + i18n::tr ("NIVEL")); K (n + "coarse", x + 190, 276, 56, "SEMITONOS", w + i18n::tr ("SEMITONOS"), true); K (n + "fine", x + 306, 276, 56, "FINO", w + i18n::tr ("FINO"), true);

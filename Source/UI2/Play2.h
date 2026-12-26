@@ -27,31 +27,39 @@ private:
 };
 
 /** Canal de la mezcla: cara (encender), fader (nivel) y vumetro con el audio real del motor. */
-class MixChannel : public juce::Component
+class MixChannel : public juce::Component, public help::Provider
 {
 public:
     MixChannel (Context&, int engine);
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override; void mouseDrag (const juce::MouseEvent&) override; void mouseUp (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override; void mouseDoubleClick (const juce::MouseEvent&) override;
+    juce::String helpKeyAt (juce::Point<int> p) override { return p.y > 104 && p.x < 27 ? "ui:solo" : (p.y > 84 && p.y < 102 && role != Role::none ? "ui:role" : ids::engineLevel (engine)); }
     void setOn (bool b) { if (b != on) { on = b; repaint(); } }
     void setMeter (float target);
     float level() const { return lv; }
-    std::function<void (int)> onFace;
+    void setRole (Role r) { if (r != role) { role = r; repaint(); } }
+    void setHeard (bool s, bool m, bool h) { if (s != solo || m != mute || h != heard) { solo = s; mute = m; heard = h; repaint(); } }
+    std::function<void (int)> onFace; std::function<void()> onSoloMute;
     const int engine;
+    static juce::Rectangle<float> soloBox() { return { 3, 108, 22, 20 }; }
+    static juce::Rectangle<float> muteBox() { return { 3, 134, 22, 20 }; }
     static juce::Rectangle<float> faceArea() { return { 9, 4, 64, 64 }; }
-    static juce::Rectangle<float> slot() { return { 35, 94, 12, 84 }; }
-    static juce::Rectangle<float> meterArea() { return { 60, 92, 6, 88 }; }
+    static juce::Rectangle<float> slot() { return { 35, 106, 12, 72 }; }
+    static juce::Rectangle<float> meterArea() { return { 60, 104, 6, 76 }; }
 private:
-    Context& ctx; bool on = false; float lv = 0, meter = 0, d0 = 0; bool dragging = false;
+    Context& ctx; Role role = Role::none; bool solo = false, mute = false, heard = true;
+    bool on = false; float lv = 0, meter = 0, d0 = 0; bool dragging = false;
     juce::ParameterAttachment att;
 };
 
-class PlayScreen : public juce::Component, private juce::Timer
+class PlayScreen : public juce::Component, private juce::Timer, private juce::AudioProcessorListener
 {
 public:
     explicit PlayScreen (Context&);
-    ~PlayScreen() override { stopTimer(); }
+    ~PlayScreen() override { ctx.proc.removeListener (this); stopTimer(); }
+    void measureRoles();                                // que funcion cumple cada motor del sonido actual
+    void waitForTest() { if (probe) probe->waitForTest(); }
     void drawStatic (juce::Graphics&);
     void setEngine (int);
     void engineStates();
@@ -64,6 +72,9 @@ public:
     static juce::Rectangle<int> boardArea() { return { 16, 68, 466, 716 }; }
 private:
     void timerCallback() override;                      // solo vumetros, 12 por segundo
+    void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override { dirty.store (true); }
+    void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override {}
+    void soloMute();
     void toggle (int e);
     void variations(); void generateMenu(); void saveFavorite();
     struct Hybrid : juce::Component { std::vector<std::pair<int, float>> parts; void paint (juce::Graphics&) override; };
@@ -73,6 +84,7 @@ private:
     anim::AnimationLayer anim; BoardMarks marks;
     std::vector<std::unique_ptr<Knob>> knobs; Label charName; std::array<Label, 8> assigns;
     std::array<std::unique_ptr<MixChannel>, numEngines> mix; Hybrid hybrid;
-    Btn teacher, gen, vari, fav, learn;
+    Btn teacher, gen, vari, fav, learn, clean; std::vector<std::unique_ptr<FxSwitch>> switches; std::unique_ptr<juce::ParameterAttachment> cleanAtt;
+    std::unique_ptr<SoundProbe> probe; std::atomic<bool> dirty { true }; int quiet = 0; Snapshot measured;
 };
 }

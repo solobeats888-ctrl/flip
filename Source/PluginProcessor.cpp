@@ -12,7 +12,7 @@ FlipperProcessor::FlipperProcessor()
 {
     mod = std::make_unique<flipper::ModMatrix> (state);
     synth = std::make_unique<flipper::dsp::SynthCore> (state);
-    presets.setFactory (flipper::buildFactoryPresets (state));
+    presets.setFactory (flipper::factoryPresets (state));
     state.state.setProperty (flipper::ids::selectedEngine, 0, nullptr); // arranca con KROKO (el unico motor encendido)
     state.state.setProperty (flipper::ids::uiMode, (int) flipper::UiMode::play, nullptr);
     state.state.setProperty (flipper::ids::animOn, true, nullptr);
@@ -101,7 +101,13 @@ void FlipperProcessor::setStateInformation (const void* data, int size)
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (state.state.getType()))
         {
+            // proyectos guardados antes de la V2: lo que todavia no existia arranca en su valor de fabrica
+            juce::StringArray have; for (auto* e : xml->getChildWithTagNameIterator ("PARAM")) have.add (e->getStringAttribute ("id"));
             state.replaceState (juce::ValueTree::fromXml (*xml));
+            for (auto* prm : getParameters())
+                if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm))
+                    if (! have.contains (rp->getParameterID()) || rp->getParameterID() == ids::fxBypass) rp->setValueNotifyingHost (rp->getDefaultValue());
+            clearSoloMute();
             mod->loadFromState();
             sfx.enabled.store ((bool) state.state.getProperty (flipper::ids::sfxOn, false));
         }
@@ -190,6 +196,7 @@ void FlipperProcessor::pushHistory() { history.push (Gen::capture (state)); }
 void FlipperProcessor::applyWithHistory (const Snapshot& s)
 {
     pushHistory();
+    clearSoloMute();
     Gen::apply (state, s);
 }
 
@@ -235,6 +242,13 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
     return new FlipperProcessor();
 }
 #endif
+
+static void bit (std::atomic<juce::uint32>& m, int e, bool on) { if (on) m.fetch_or (1u << e); else m.fetch_and (~(1u << e)); }
+void FlipperProcessor::setSolo (int e, bool on) { if (synth != nullptr) bit (synth->soloMask, e, on); }
+void FlipperProcessor::setMute (int e, bool on) { if (synth != nullptr) bit (synth->muteMask, e, on); }
+void FlipperProcessor::clearSoloMute() { if (synth != nullptr) { synth->soloMask.store (0); synth->muteMask.store (0); } }
+bool FlipperProcessor::isSolo (int e) const noexcept { return synth != nullptr && (synth->soloMask.load() >> e & 1u) != 0; }
+bool FlipperProcessor::isMute (int e) const noexcept { return synth != nullptr && (synth->muteMask.load() >> e & 1u) != 0; }
 
 float FlipperProcessor::engineMeter (int e) const noexcept { return synth != nullptr ? synth->meter (e) : 0.0f; }
 

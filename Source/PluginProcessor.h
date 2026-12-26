@@ -92,6 +92,10 @@ public:
     /** Nivel real de un motor (pico del ultimo bloque), para los vumetros. */
     float engineMeter (int engine) const noexcept;
 
+    /** SOLO y MUTE de cada motor: solo para escuchar. No se guardan, y un sonido nuevo los limpia. */
+    void setSolo (int engine, bool); void setMute (int engine, bool); void clearSoloMute();
+    bool isSolo (int engine) const noexcept; bool isMute (int engine) const noexcept;
+
     int getHeldNotes() const noexcept { return heldNotes.load (std::memory_order_relaxed); }
 
 private:

@@ -1,5 +1,6 @@
 // DX7 y M1
 #include "Engines.h"
+#include "../Core/Modulation.h"
 #include <deque>
 #include <string>
 
@@ -285,12 +286,69 @@ const std::vector<M1Engine::Multisample>& M1Engine::multisamples()
         { auto& m = make (2.2f, false, 0); // GUITARRA (pulsada al 20 % de la cuerda)
           for (int h = 1; h <= 26; ++h) partial (m, f0 * h, std::abs (std::sin (h * 0.6283f)) / h, 0.7f + 0.6f * h, false);
           normalise (m); }
+
+        // ------------------------------------------------------------------ V2: 16 muestras propias mas
+        auto noiseBurst = [&] (Multisample& m, float seconds, float amount, float lowpass)
+        { float z = 0; const int n = jmin ((int) m.data.size(), (int) (seconds * rate)); for (int i = 0; i < n; ++i) { z += (rnd.nextFloat() * 2 - 1 - z) * lowpass; const float e = 1.0f - (float) i / (float) n; m.data[(size_t) i] += z * amount * e * e; } };
+        // soplido que se puede repetir: suma de parciales vecinos con fase al azar alrededor de una frecuencia
+        auto breath = [&] (Multisample& m, float centre, float width, int count, float amount)
+        { for (int i = 0; i < count; ++i) { const float d = (rnd.nextFloat() + rnd.nextFloat() - 1.0f); partial (m, centre + d * width, amount * (1.0f - std::abs (d)), 0, true); } };
+
+        { auto& m = make (2.0f, false, 0); // CLAVI (cuerda golpeada, dos captores en contrafase)
+          for (int h = 1; h <= 34; ++h) partial (m, f0 * h * std::sqrt (1.0f + 0.0002f * h * h), std::abs (std::sin (h * 0.42f)) * std::pow ((float) h, -0.55f), 1.6f + 0.34f * h, false);
+          noiseBurst (m, 0.006f, 0.5f, 0.6f); normalise (m); }
+        { auto& m = make (2.4f, false, 0); // CLAVECIN (dos coros: 8' y 4')
+          for (int h = 1; h <= 40; ++h) { partial (m, f0 * h, std::pow ((float) h, -0.5f) * (0.35f + std::abs (std::sin (h * 0.31f))), 0.9f + 0.16f * h, false); if (h <= 20) partial (m, f0 * 2.003f * h, 0.45f * std::pow ((float) h, -0.6f), 1.2f + 0.3f * h, false); }
+          noiseBurst (m, 0.004f, 0.35f, 0.9f); normalise (m); }
+        { auto& m = make (3.6f, false, 0); // VIBRAFONO (barra afinada 1:4:10)
+          partial (m, f0, 1.0f, 0.75f, false); partial (m, f0 * 4.0f, 0.32f, 2.6f, false); partial (m, f0 * 10.1f, 0.1f, 9.0f, false); noiseBurst (m, 0.004f, 0.12f, 0.3f); normalise (m); }
+        { auto& m = make (2.0f, false, 0); // KALIMBA (lengueta 1:5.4:13)
+          partial (m, f0, 1.0f, 2.2f, false); partial (m, f0 * 1.003f, 0.35f, 2.8f, false); partial (m, f0 * 5.42f, 0.28f, 12.0f, false); partial (m, f0 * 13.1f, 0.12f, 30.0f, false); noiseBurst (m, 0.012f, 0.18f, 0.25f); normalise (m); }
+        { auto& m = make (4.5f, false, 0); // CAMPANA TUBULAR (la nota se percibe entre parciales 2:3:4)
+          const float r[] = { 1.0f, 2.0f, 3.01f, 4.17f, 5.43f, 6.8f, 8.21f }, a[] = { 0.25f, 1.0f, 0.8f, 0.7f, 0.45f, 0.3f, 0.18f };
+          for (int i = 0; i < 7; ++i) { partial (m, f0 * r[i], a[i], 0.45f + 0.38f * i, false); partial (m, f0 * r[i] * 1.0016f, a[i] * 0.5f, 0.5f + 0.4f * i, false); } noiseBurst (m, 0.006f, 0.25f, 0.5f); normalise (m); }
+        { auto& m = make (1.8f, false, 0); // MALLET SINTETICO (modulacion de fase 1:3 que se apaga rapido)
+          for (size_t i = 0; i < m.data.size(); ++i) { const float t = (float) i / rate; m.data[i] = fastSin (f0 * t + 0.55f * std::exp (-t * 9.0f) * fastSin (3.0f * f0 * t) + 0.2f * std::exp (-t * 26.0f) * fastSin (7.0f * f0 * t)) * std::exp (-t * 2.4f); } normalise (m); }
+        { auto& m = make (1.25f, true, 0.25f); // FLAUTA
+          const float a[] = { 1.0f, 0.32f, 0.16f, 0.05f, 0.025f }; for (int h = 1; h <= 5; ++h) partial (m, f0 * h, a[h - 1], 0, true); breath (m, f0 * 2, 160, 40, 0.012f); breath (m, 3200, 1500, 60, 0.006f); normalise (m); }
+        { auto& m = make (1.25f, true, 0.25f); // FLAUTA DE PAN (tubo cerrado: impares, con mucho aire)
+          partial (m, f0, 1.0f, 0, true); partial (m, f0 * 3, 0.2f, 0, true); partial (m, f0 * 5, 0.06f, 0, true); breath (m, f0 * 1.02f, 90, 40, 0.05f); breath (m, f0 * 3, 420, 60, 0.026f); breath (m, 4200, 2200, 80, 0.01f); noiseBurst (m, 0.07f, 0.55f, 0.35f); normalise (m); }
+        { auto& m = make (1.25f, true, 0.25f); // BOTELLA (casi un seno entre aire)
+          partial (m, f0, 1.0f, 0, true); partial (m, f0 * 2, 0.04f, 0, true); breath (m, f0, 60, 30, 0.07f); breath (m, 1400, 900, 80, 0.02f); noiseBurst (m, 0.12f, 0.4f, 0.12f); normalise (m); }
+        { auto& m = make (1.25f, true, 0.25f); // VOZ CON AIRE (formantes de "U" y soplido)
+          for (int vv = 0; vv < 3; ++vv) for (int h = 1; h <= 24; ++h) { const float hz = (f0 + (vv - 1) * 1.0f) * h; auto q = [hz] (float c, float bw) { return std::exp (-0.5f * std::pow ((hz - c) / bw, 2.0f)); }; partial (m, hz, 0.05f / h + q (360, 90) + 0.45f * q (800, 120) + 0.12f * q (2400, 260), 0, true); }
+          breath (m, 2600, 1500, 90, 0.03f); breath (m, 800, 300, 40, 0.03f); normalise (m); }
+        { auto& m = make (0.9f, false, 0); // PIZZICATO
+          for (int h = 1; h <= 16; ++h) partial (m, f0 * h, std::pow ((float) h, -1.2f) * (0.4f + std::abs (std::sin (h * 0.9f))), 6.0f + 2.4f * h, false); noiseBurst (m, 0.014f, 0.3f, 0.2f); normalise (m); }
+        { auto& m = make (2.2f, false, 0); // SLAP (cuerda de bajo contra el traste)
+          for (int h = 1; h <= 40; ++h) partial (m, f0 * h * std::sqrt (1.0f + 0.00012f * h * h), std::pow ((float) h, -0.75f) * (0.3f + std::abs (std::sin (h * 0.2f))), 0.9f + 0.42f * h, false);
+          noiseBurst (m, 0.01f, 0.8f, 0.8f); normalise (m); }
+        { auto& m = make (1.25f, true, 0.25f); // BAJO SINTETICO (cuadrada filtrada con sub)
+          for (int h = 1; h <= 15; h += 2) partial (m, f0 * h, 1.0f / h / (1.0f + std::pow (h / 5.0f, 2.0f)), 0, true); partial (m, f0 * 0.5f, 0.5f, 0, true); normalise (m); }
+        { auto& m = make (2.6f, false, 0); // METAL GOLPEADO (inarmonico denso)
+          for (int i = 0; i < 26; ++i) { const float r = 0.8f + 0.41f * i + 0.23f * std::sin (i * 2.7f); partial (m, f0 * r, 0.5f + rnd.nextFloat() * 0.6f, 1.6f + 0.35f * i, false); } noiseBurst (m, 0.02f, 1.6f, 0.9f); normalise (m); }
+        { auto& m = make (0.7f, false, 0); // MARTILLO (golpe de madera con tono)
+          partial (m, f0, 1.0f, 14, false); partial (m, f0 * 2.7f, 0.7f, 26, false); partial (m, f0 * 5.1f, 0.4f, 45, false); noiseBurst (m, 0.02f, 1.4f, 0.35f); normalise (m); }
+        { auto& m = make (1.25f, true, 0.25f); // DIGITAL (espectro fijo y brillante, con huecos)
+          const int h[] = { 1, 2, 5, 7, 9, 12, 15, 16, 21, 27, 32 }; const float a[] = { 1, 0.5f, 0.45f, 0.5f, 0.35f, 0.4f, 0.3f, 0.22f, 0.25f, 0.18f, 0.14f };
+          for (int i = 0; i < 11; ++i) partial (m, f0 * h[i], a[i], 0, true); normalise (m); }
         return out;
     }();
     return list;
 }
 
-M1Engine::M1Engine (AudioProcessorValueTreeState& s) { p.bind (s, "m1", m1::defs, m1::count); multisamples(); }
+const StringArray& M1Engine::extraNames()
+{
+    static const StringArray n = StringArray::fromTokens (String::fromUTF8 ("CLAVI|CLAVECÍN|VIBRÁFONO|KALIMBA|CAMPANA TUBULAR|MALLET SINTÉTICO|FLAUTA|FLAUTA DE PAN|BOTELLA|VOZ CON AIRE|PIZZICATO|SLAP|BAJO SINTÉTICO|METAL|MARTILLO|DIGITAL"), "|", "");
+    return n;
+}
+void M1Engine::addExtraParameters (AudioProcessorValueTreeState::ParameterLayout& l)
+{
+    StringArray o { "ORIGINAL" }; o.addArray (extraNames());
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "m1_s1_extra", 1 }, "M1 Source 1 Extra", o, 0));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "m1_s2_extra", 1 }, "M1 Source 2 Extra", o, 0));
+}
+M1Engine::M1Engine (AudioProcessorValueTreeState& s) { p.bind (s, "m1", m1::defs, m1::count); extra[0] = ModMatrix::raw (s, "m1_s1_extra"); extra[1] = ModMatrix::raw (s, "m1_s2_extra"); multisamples(); }
 void M1Engine::addParameters (AudioProcessorValueTreeState::ParameterLayout& l) { addParams (l, "m1", m1::defs, m1::count); }
 void M1Engine::prepare (double rate) { sr = rate; chorus.prepare (rate); delay.prepare (rate); for (auto& x : v) { x.amp.kill(); x.fenv.kill(); } }
 bool M1Engine::isActive (int s) const { return v[(size_t) s].amp.isActive(); }
@@ -317,7 +375,8 @@ void M1Engine::render (int s, float* out, int n, const BlockMod& m)
     if (! x.amp.isActive()) return;
     const auto& ms = multisamples();
     const float fs = (float) sr;
-    const Multisample* src[2] = { &ms[(size_t) jlimit (0, (int) ms.size() - 1, p.choice (w1))], &ms[(size_t) jlimit (0, (int) ms.size() - 1, p.choice (w2))] };
+    auto pick = [&] (int k, int original) { const int e = (int) (extra[k]->load() + 0.5f); return &ms[(size_t) jlimit (0, (int) ms.size() - 1, e > 0 ? numOriginal - 1 + e : jmin (original, numOriginal - 1))]; };
+    const Multisample* src[2] = { pick (0, p.choice (w1)), pick (1, p.choice (w2)) };
     const float level[2] = { p[lv1], p[lv2] };
     const float offset[2] = { (float) p.choice (co1) + p[fi1] / 100.0f, (float) p.choice (co2) + p[fi2] / 100.0f };
     const float velCut = 1.0f - p[velFilter] * (1.0f - x.vel) * 2.0f;

@@ -1,0 +1,22 @@
+# nombre|familia|uso|funciones (en el orden de los motores)|descripcion
+Kroko y el Profeta|B|b|SH|KROKO pone el peso y PROFETA abre arriba, un poco después.
+Wacha en Trap|K|h|CA|Pad de NO JUNA con las púas del piano FM adelante.
+Robot y Espectro|T|i|AT|Campana digital sobre la matriz de EL QUE LA MATA.
+Sub con Mordida|B|b|SA|Sub de KROKO con el golpe de CALAVERA.
+Reese del Pantano|B|w|SM|KROKO sostiene y NO JUNA mueve el pulso.
+Vidrio y Terciopelo|D|h|CI|Colchón de PITER con brillo FM.
+Templo Digital|D|i|CT|ILLUMINARY con muestra de ARTURITO detrás.
+Piano de Barrio|K|h|AC|El FM da la púa y la muestra el cuerpo.
+Cuerdas de Cuero|S|h|CH|Sierra analógica con cuerdas de muestra.
+Saxo Oxidado|L|m|CP|Dos leads que juntos suenan a caña.
+Pluck Cristal Sucio|P|a|CA|Cuerpo analógico y golpe de vidrio FM.
+Drone del Fin del Mundo|T|i|CT|Dos modulares en un drone.
+Organo Embrujado|K|h|CP|Órgano de PITER con la matriz temblando.
+Bajo Fantasma|B|b|CH|PROFETA abajo, ILLUMINARY arriba.
+Arpegio Neon|P|a|CM|Dos analógicos con el arpegiador.
+Campanas del Ojo|K|c|HA|Anillo de ILLUMINARY con FM.
+Coro de Calaveras|D|i|CT|Coro de muestra con aire modular.
+Stab Tres Bestias|K|s|SCH|Tres analógicos en un solo golpe.
+Lluvia de Monedas|F|e|AT|Metal FM que cae sobre la matriz.
+Bajo Callejero|B|8|SA|Sub de NO JUNA con golpe de CALAVERA.
+Pad Mansion|D|h|CM|PROFETA de base y PWM de NO JUNA.

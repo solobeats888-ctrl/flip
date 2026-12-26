@@ -26,10 +26,10 @@ std::vector<TourStep> tour2 (const String& screen)
         add ("r:836,78,190,232", "CHARACTER", "La saturación de todo el plugin: de LIMPIO a ROTO.", "CHARACTER", "The saturation of the whole plugin: from CLEAN to BROKEN.");
         add ("r:1038,78,226,232", "GENERAR, VARIACIONES, FAVORITO", "GENERAR crea un sonido nuevo (sin internet). VARIACIONES te da cuatro versiones del actual. FAVORITO lo guarda.",
              "GENERATE, VARIATIONS, FAVORITE", "GENERATE makes a new sound (no internet). VARIATIONS gives you four versions of the current one. FAVORITE saves it.");
-        add ("r:494,324,770,256", "MEZCLA DE MOTORES", "Click en una cara para encenderla y el fader es su volumen. Pueden sonar los nueve a la vez. HÍBRIDO te muestra cuánto pone cada uno.",
-             "ENGINE MIX", "Click a face to turn it on; the fader is its volume. All nine can play at once. HYBRID shows how much each one adds.");
-        add ("r:494,594,770,190", "LAS OCHO MACROS", "Moldean todos los motores a la vez: graves, brillo, movimiento, textura, estéreo, reverb, ataque y cola. Con MACRO LEARN les sumás otras perillas.",
-             "THE EIGHT MACROS", "They shape every engine at once: lows, brightness, motion, texture, stereo, reverb, attack and tail. With MACRO LEARN you add other knobs to them.");
+        add ("r:494,324,770,256", "MEZCLA DE MOTORES", "Click en una cara para encenderla y el fader es su volumen. S deja solo ese motor y M lo calla. Con dos o más, FLIPPER mide y te dice qué función cumple cada uno.",
+             "ENGINE MIX", "Click a face to turn it on; the fader is its volume. S solos that engine and M mutes it. With two or more, FLIPPER measures them and tells you what each one does.");
+        add ("r:494,594,770,190", "LAS OCHO MACROS", "Moldean todos los motores a la vez. ON y OFF sacan ese procesamiento sin perder el valor. SONIDO LIMPIO apaga los seis de una para comparar.",
+             "THE EIGHT MACROS", "They shape every engine at once. ON and OFF take that processing out without losing its value. CLEAN SOUND turns all six off at once to compare.");
         add ("r:216,10,283,39", "JUGAR, DISEÑO Y LAB", "JUGAR es esta pantalla. DISEÑO muestra todos los controles del motor elegido. LAB tiene presets, generador, comparar y el MAESTRO.",
              "PLAY, DESIGN AND LAB", "PLAY is this screen. DESIGN shows every control of the selected engine. LAB has presets, the generator, compare and the TEACHER.");
         add ("r:1228,13,34,37", "AYUDA SIEMPRE A MANO", "Acá está el recorrido de cada pantalla y el tamaño de la ventana. Y pasando el mouse por cualquier control ves qué hace. Tocá una nota y empezá.",
@@ -38,10 +38,10 @@ std::vector<TourStep> tour2 (const String& screen)
     }
     if (screen == "lab")
     {
-        add ("r:16,78,480,566", "PRESETS", "Buscá por nombre o tag y filtrá por categoría, personaje o carácter. El ▶ lo escucha sin cargarlo, un click lo carga y la ★ lo marca como favorito.",
-             "PRESETS", "Search by name or tag and filter by category, engine or character. ▶ plays it without loading, one click loads it and ★ marks it as favorite.");
-        add ("r:31,654,452,118", "EL SONIDO QUE TENÉS PUESTO", "Escuchalo sin teclado o guardalo como preset tuyo, con nombre, categoría y tags. Queda en tu compu.",
-             "THE CURRENT SOUND", "Listen to it without a keyboard or save it as your own preset, with name, category and tags. It stays on your computer.");
+        add ("r:16,78,480,508", "PRESETS", "Buscá por nombre, uso o rasgo (corto, oscuro, voz...) y filtrá por categoría, familia o personaje. El ▶ lo escucha sin cargarlo, un click lo carga y la ★ lo guarda como favorito.",
+             "PRESETS", "Search by name, use or trait (short, dark...) and filter by category, family or engine. ▶ plays it without loading, one click loads it and ★ marks it as favorite.");
+        add ("r:31,592,452,180", "EL SONIDO QUE TENÉS PUESTO", "Qué es, para qué sirve y cómo suena. Escuchalo sin teclado o guardalo como preset tuyo, con nombre, categoría y tags.",
+             "THE CURRENT SOUND", "What it is, what it's for and what it sounds like. Listen without a keyboard or save it as your own preset, with name, category and tags.");
         add ("r:508,78,400,262", "GENERADOR", "Elegí CLÁSICO, ESTILO o HÍBRIDO y generá. MUTAR cambia un poco lo que tenés. Cada sonido tiene una semilla: el mismo número, con el mismo modo, trae el mismo sonido.",
              "GENERATOR", "Pick CLASSIC, STYLE or HYBRID and generate. MUTATE changes what you have a little. Every sound has a seed: the same number, in the same mode, brings back the same sound.");
         add ("r:508,346,400,346", "QUÉ CAMBIA Y QUÉ NO", "Elegí qué parte cambia al generar y bloqueá lo que ya te gusta: un motor, un grupo o, con click derecho, una sola perilla.",

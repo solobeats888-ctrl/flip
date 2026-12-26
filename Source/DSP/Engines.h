@@ -119,6 +119,10 @@ public:
     struct Multisample { std::vector<float> data; int loopStart = 0; bool loop = false; float rootHz = 261.63f; float rate = 32000.0f; };
     static const std::vector<Multisample>& multisamples();
     static const juce::StringArray& sampleNames();
+    /** V2: 16 muestras propias mas, en dos parametros nuevos (la lista original no se toca). 0 = usa la muestra de siempre. */
+    static const juce::StringArray& extraNames();
+    static void addExtraParameters (juce::AudioProcessorValueTreeState::ParameterLayout&);
+    static constexpr int numOriginal = 11;
 private:
     struct Voice
     {
@@ -127,6 +131,7 @@ private:
     };
     std::array<Voice, maxVoices> v;
     std::array<float, maxBlock> lfo {};
+    std::atomic<float>* extra[2] {};
     float lfoPhase = 0;
     Chorus chorus; StereoDelay delay;
 };

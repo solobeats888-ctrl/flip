@@ -94,6 +94,7 @@ private:
     struct Counter : juce::Component { juce::String t; void paint (juce::Graphics&) override; };
     std::array<Counter, 6> counters;
     std::array<Counter, 8> assigns;
+    std::vector<std::unique_ptr<FxSwitch>> switches;
     RoutesList routes;
     Btn tabSources, tabMacros, hide, learn;
     std::array<float, 2> phase { -1, -1 };

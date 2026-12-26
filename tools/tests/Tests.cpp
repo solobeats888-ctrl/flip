@@ -30,7 +30,7 @@ int main()
 
     FlipperProcessor p;
     p.presets = PresetManager (tmp);
-    p.presets.setFactory (flipper::buildFactoryPresets (p.state));
+    p.presets.setFactory (flipper::factoryPresets (p.state));
 
     // semilla reproducible
     p.setGeneratorMode (Gen::Mode::hybrid);
@@ -377,6 +377,17 @@ int main()
         CHECK (total / frames < 16.0);
     }
 
+    // SOSTEN: vale lo que marca su perilla en cualquier voz (NO JUNA y CALAVERA leian otra perilla segun la voz)
+    for (int e : { 0, 1, 2, 3, 4, 6, 7 })
+    {
+        FlipperProcessor sp; const juce::String pre = juce::String (flipper::engines()[(size_t) e].id) + "_"; auto put = [&] (const juce::String& id, float real) { if (auto* q = sp.state.getParameter (id)) q->setValueNotifyingHost (q->convertTo0to1 (real)); };
+        for (int k = 0; k < flipper::numEngines; ++k) put (flipper::ids::engineOn (k), k == e ? 1.0f : 0.0f);
+        const char* a = e == 0 || e == 1 || e == 6 ? "a_" : e == 2 ? "e2_" : e == 4 ? "l1_" : ""; for (juce::String p2 : { juce::String (a), juce::String (e == 4 ? "l2_" : a) }) { put (pre + p2 + "sustain", 0.0f); put (pre + p2 + "decay", 0.1f); } put ("macro_space", 0);
+        sp.prepareToPlay (44100, 512); juce::AudioBuffer<float> sb (2, 512); juce::MidiBuffer sm; float worst = 0;
+        for (int v = 0; v < 11; ++v) { sm.addEvent (juce::MidiMessage::noteOn (1, 40 + v * 3, (juce::uint8) 100), 0); for (int i = 0; i < 90; ++i) { sp.processBlock (sb, sm); sm.clear(); } worst = juce::jmax (worst, sb.getMagnitude (0, 512)); }
+        CHECK (worst < 0.003f);
+    }
+
     // ayuda: cada parametro tiene texto en los dos idiomas; cada paso de recorrido apunta a algo que existe
     {
         FlipperProcessor hp;
@@ -475,7 +486,7 @@ int main()
         m.clearRoutes();
         flipper::SoundGenerator::apply (mp.state, snap);
         CHECK (m.routes().size() == 1);
-        auto factory = flipper::buildFactoryPresets (mp.state);
+        auto factory = flipper::factoryPresets (mp.state);
         flipper::SoundGenerator::apply (mp.state, factory.front().values);
         CHECK (m.routes().empty());
 

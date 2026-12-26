@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../PluginProcessor.h"
+#include "../Core/LayerAnalysis.h"
 
 /**
     FLIPPER V2: piezas de interfaz (lienzo logico de 1280 x 800, todo vectorial).
@@ -74,6 +75,9 @@ struct Context
     void refreshLocks();
     static bool canLock (const juce::String& id) { return id == ids::character || id.startsWith ("macro_") || SoundGenerator::groupOf (id).isNotEmpty(); }
     std::set<juce::String> locks;
+
+    std::array<Role, numEngines> roles {};        // funcion de cada motor encendido (medida, o la del hibrido de fabrica)
+    juce::String rolesText() const;               // una letra por motor encendido, para guardar con el preset
 };
 inline const juce::Identifier presetName { "presetName" };
 
@@ -174,6 +178,17 @@ struct Scope : public juce::Component
     std::function<void (juce::Graphics&, juce::Rectangle<float>)> draw;
     Scope() { setInterceptsMouseClicks (false, false); }
     void paint (juce::Graphics& g) override { auto b = getLocalBounds().toFloat(); scopeFrame (g, b); if (draw) draw (g, b); }
+};
+
+/** ON/OFF de un procesamiento general. Apagado, su perilla se atenua pero conserva el valor. */
+struct FxSwitch : public juce::Component
+{
+    FxSwitch (Context&, int fx, juce::Component& knob);
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    bool on() const { return v; }
+private:
+    void update(); Context& ctx; const int fx; juce::Component& knob; bool v = true, clean = false; juce::ParameterAttachment att, bypass;
 };
 
 struct Bar : public juce::Component          // barra de aporte del mezclador

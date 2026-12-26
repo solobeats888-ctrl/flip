@@ -560,6 +560,20 @@ void Knob::editValue()
 }
 
 //============================================================================== botones
+FxSwitch::FxSwitch (Context& c, int f, Component& k) : ctx (c), fx (f), knob (k),
+    att (*c.proc.state.getParameter (ids::fx (f)), [this] (float x) { v = x > 0.5f; update(); }, nullptr),
+    bypass (*c.proc.state.getParameter (ids::fxBypass), [this] (float x) { clean = x > 0.5f; update(); }, nullptr)
+{ getProperties().set ("help", ids::fx (f)); setMouseCursor (MouseCursor::PointingHandCursor); att.sendInitialUpdate(); bypass.sendInitialUpdate(); }
+void FxSwitch::update() { knob.setAlpha (v && ! clean ? 1.0f : 0.42f); repaint(); }
+void FxSwitch::mouseDown (const MouseEvent& e) { if (e.mods.isPopupMenu() || ctx.learn != 0) return; ctx.proc.pushHistory(); att.setValueAsCompleteGesture (v ? 0.0f : 1.0f); }
+void FxSwitch::paint (Graphics& g)
+{
+    auto b = getLocalBounds().toFloat().reduced (1); const bool lit = v && ! clean; g.setColour (Colours::black); g.fillRoundedRectangle (b, 4); g.setColour (lit ? col::mustard : Colour (0xff5b4a30)); g.drawRoundedRectangle (b.reduced (0.5f), 4, 1);
+    Rectangle<float> led = Rectangle<float> (6, 6).withCentre ({ b.getX() + 8, b.getCentreY() }); if (lit) { g.setColour (Colour (0x66ff3a1a)); g.fillEllipse (led.expanded (2.5f)); } g.setColour (Colour (lit ? 0xffff5a3a : 0xff3a1510)); g.fillEllipse (led);
+    v2::text (g, v ? "ON" : "OFF", b.withTrimmedLeft (13), Face::c700, 11, lit ? col::mustardHi : col::dim, Justification::centred, 0.03f);
+}
+String Context::rolesText() const { String t; for (int e = 0; e < numEngines; ++e) if (proc.state.getParameter (ids::engineOn (e))->getValue() > 0.5f) { if (roles[(size_t) e] == Role::none) return {}; t << String::charToString ((juce_wchar) (char) roles[(size_t) e]); } return t.length() > 1 ? t : String(); }
+
 void Btn::paintButton (Graphics& g, bool over, bool down)
 {
     auto b = getLocalBounds().toFloat();

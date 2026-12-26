@@ -299,7 +299,7 @@ void JunoEngine::render (int s, float* out, int n, const BlockMod& m)
         if (advance (x.phase, dt)) x.subSign = -x.subSign;
         y = x.hpf.process (y * 0.45f, hp, fs);
 
-        const float e = x.env.process (p[a] * m.attackMul, p[d], p[s], p[r] * m.releaseMul, fs);
+        const float e = x.env.process (p[a] * m.attackMul, p[d], p[juno::s], p[r] * m.releaseMul, fs);
         const float g = x.gateEnv.process (0.002f, 0.01f, 1.0f, 0.012f * m.releaseMul, fs);
         const float cut = p[cutoff] * std::exp2 (m.brightnessOct + p[envAmt] * e * 6.0f + p[kbd] * (x.note - 60.0f) / 12.0f
                                                  + l * p[lfoVcf] * 2.5f + gl * m.movement * 0.6f);

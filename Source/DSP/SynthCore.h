@@ -35,6 +35,9 @@ public:
     int activeVoiceCount() const noexcept;
 
     /** Pico real de cada motor en el ultimo bloque, despues de su nivel (solo lectura, para los vumetros). */
+    /** SOLO / MUTE de motores: solo para escuchar, no se guarda ni toca los niveles. Un bit por motor. */
+    std::atomic<juce::uint32> soloMask { 0 }, muteMask { 0 };
+
     float meter (int engine) const noexcept { return meterOut[(size_t) engine].load (std::memory_order_relaxed); }
 
 private:
@@ -63,6 +66,8 @@ private:
     std::array<std::atomic<float>*, numEngines> onRaw {}, levelRaw {};
     std::array<std::atomic<float>*, numMacros> macroRaw {};
     std::atomic<float>* characterRaw = nullptr;
+    std::array<std::atomic<float>*, numFx> fxRaw {}; std::atomic<float>* bypassRaw = nullptr;
+    std::array<bool, numFx> fxOn {};
 
     std::array<bool, numEngines> engineOn {}, prevOn {};
     std::array<float, numEngines> engineLevel {};
@@ -82,6 +87,8 @@ private:
     double samplesToStep = 0, samplesToOff = -1, hostBpm = 120.0;
     bool arpWasOn = false;
     juce::Random arpRandom { 77 };
+    juce::SmoothedValue<float> charMix, bodyMix, widthMix;   // 1 = encendido
+    float charComp = 1.0f; bool reverbIdle = true;
     float lfoPhase = 0.0f, bend = 0.0f, modWheel = 0.0f;
     bool sustainPedal = false;
     float lastNote = -1.0f;

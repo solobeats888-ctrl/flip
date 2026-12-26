@@ -1,0 +1,128 @@
+# nombre|familia|uso|descripcion   (los que ya existian y la tanda de 108)
+Bajo Gordo de Kroko|B|b|Tres osciladores graves y filtro cerrado con golpe: el bajo gordo clásico.
+Lead Pantano|L|m|Sierra con quinta, glide corto y resonancia: solista espeso.
+Pluck Reptil|P|r|Filtro resonante que cierra rápido: púa con cuerpo.
+Brass Cocodrilo|R|s|Brass suave de dos sierras en mono.
+Sub Cloaca|B|8|Dos triángulos graves en octava. Se siente más de lo que se oye.
+Acid Escamoso|B|r|Sierra con resonancia alta y golpe de filtro: ácido.
+Funk Mandibula|B|r|Cuadrada corta y seca para líneas funk.
+Lead Colmillo|L|m|Sierras con cuadrada en octava y filtro mordido.
+Silbido de Pantano|L|c|Triángulo solo con un poco de aire: silbido humano.
+Quinta Podrida|L|m|Quinta paralela sucia: riffs con una sola nota.
+Tom Reptil|F|p|Tom afinado: triángulo y filtro casi silbando.
+Oboe del Charco|L|c|Pulso fino con ataque lento, como una caña.
+Pad Cienaga|D|i|Colchón espeso y oscuro que abre lento.
+Golpe 808 Kroko|B|8|Triángulo con caída larga y algo de saturación.
+Chirrido Laser|F|e|Filtro silbando que cae: láser de videojuego.
+Brass Profetico|R|h|Dos sierras que abren despacio: brass polifónico redondo.
+Campana Poly-Mod|K|c|Sync y Poly-Mod en decena: campana metálica.
+Unisono Divino|L|m|Todas las voces juntas y desafinadas: enorme en una sola nota.
+Sync Sagrado|L|m|Sync barrido por la envolvente, el grito clásico.
+Pad Catedral|D|h|Sierras lentas y anchas, con mucha cola propia.
+Cuerdas Sotana|S|h|Cuerdas analógicas de ataque medio.
+Bajo Diezmo|B|b|Sierra y pulso con el oscilador B ensuciando el filtro.
+Clavi de Pulpito|K|s|Pulso fino pulsado: clavinet analógico.
+Organo de Misa|K|h|Pulsos con docena arriba: órgano de tubos chico.
+Pluck Hostia|P|r|Púa fina y clara.
+Arpegio Rosario|P|a|Arpegio resonante con el arpegiador prendido.
+Trueno Celestial|F|g|Ruido grave que retumba y se va.
+Teclas Confesion|K|h|Teclado suave y apagado para acordes.
+Stab Ofertorio|K|s|Golpe de acorde con filtro cerrado.
+Brass de Piter|R|h|Brass polifónico en octavas, abierto y con ataque suave.
+Cross Mod Planetario|X|e|Sync y cross mod juntos: áspero y complejo.
+Arpegio Orbital|P|a|Arpegio de dos octavas en semicorcheas.
+Pad Saturno|D|h|Pulso con PWM y cola larga.
+Bajo Anillo|B|w|Cross mod en 16': bajo metálico.
+Stab Galaxia|K|s|Golpe de sierras con resonancia al frente.
+Polvo Estelar|T|i|Capa fina que chispea arriba.
+Lead Cometa|L|c|Pulso fino que ondula, liviano.
+Campana Luna|K|c|Campana analógica por cross mod.
+Pad Agujero Negro|D|i|Grave, oscuro y lento.
+Pulso Satelite|P|r|Pulso muy corto y resonante, casi percusión.
+Sirena Marciana|F|e|LFO sobre la afinación: sirena.
+Arpegio Asteroide|P|a|Arpegio brillante y picado.
+Organo Nebulosa|K|h|Órgano de seno y pulso, limpio.
+Pad de la Wacha|D|h|Pad de sierra y pulso, el colchón de siempre de esta máquina.
+Bajo Sub Juna|B|b|Sierra con mucho sub y filtro corto.
+Cuerdas Rosadas|S|h|Sierra con chorus I+II: cuerdas de ensamble.
+Pluck Arpegiado|P|a|Púa con el arpegiador subiendo y bajando.
+Bajo Goma|B|r|Sub con resonancia elástica.
+Hoover Wacha|L|m|Pulso con PWM y sub: el sonido hoover del rave.
+Teclas Noventa|K|s|Teclado seco con pegada de los noventa.
+Flauta Rosa|L|c|Pulso filtrado, dulce y simple.
+Organo Gate|K|h|Órgano con compuerta: entra y sale de golpe.
+Hi-Hat de Juna|F|p|Ruido agudo muy corto: hi-hat.
+Pad Aire Rosado|D|f|Pad con ruido suave arriba, para fondo.
+Arpegio Ametralladora|P|a|Arpegio rapidísimo, casi redoble.
+Lead Chicle|L|m|Pulso fijo y nasal, pegajoso.
+Metales del Ojo|R|c|Brass de dos capas con ataque lento.
+Pad Iluminado|D|h|Dos capas que entran a distinto tiempo.
+Lead Cinta|L|m|Lead expresivo con portamento; apretá para vibrato.
+Anillo Cosmico|X|e|Modulador en anillo rápido sobre una octava.
+Cuerdas Piramide|S|r|Cuerdas cortas en octava, tipo marcato.
+Campanilla Ritual|K|c|Campanita de anillo, aguda.
+Bajo Iluminado|B|b|Bajo de dos capas, claro y firme.
+Glissando Templario|L|e|Se desliza por semitonos entre notas.
+Clavecin Mason|K|h|Pulsos finos pulsados: clave.
+Coro Sectario|D|i|Resonancias que parecen un coro.
+Pulso Profundo|T|i|Zumbido grave que late.
+Piano Neblina|K|h|Teclado apagado con ataque difuso.
+Ojo que Todo lo Ve|T|i|Drone ancho con dos filtros.
+Violin Profano|S|c|Solista de arco, agudo y tenso.
+Piano de Tines Trap|K|h|El piano eléctrico FM clásico, con púas.
+Campana de Cristal|K|c|Campana FM brillante con cola larga.
+Bajo FM Sucio|B|r|Modulador con retroalimentación: bajo digital ronco.
+Marimba Mental|P|a|Marimba FM seca y afinada.
+Organo Plata|K|h|Senos sumados como tiradores de órgano.
+Bajo Slap Billete|B|r|Slap FM con chasquido metálico.
+Gota de Agua|F|e|Gota corta con caída de tono.
+Flauta FM|L|c|Seno con soplo de modulador.
+Clavinet Diamante|K|s|Clavinet FM filoso.
+Pad Cadena de Oro|D|h|Pad FM tibio con brillo lento.
+Metal Ruidoso|F|p|Golpe metálico sin afinación clara.
+Kalimba Grillz|P|a|Kalimba FM brillante.
+Lead Diente de Oro|L|m|Lead FM con mordida.
+Vibrafono Joya|K|h|Vibráfono FM con trémolo.
+Piano Pad Noventoso|K|h|Piano con pad detrás, muy de los noventa.
+Organo de Arturito|K|r|Órgano de muestra: el riff house.
+Coro Universo|D|i|Coro con pad ancho, bien celestial.
+Bajo Digital|B|b|Bajo de muestra, digital y directo.
+Campanas Robot|K|c|Campana con marimba en octava.
+Piano House Arturito|K|s|Piano brillante de acordes picados.
+E.Piano Lavado|K|h|Piano eléctrico filtrado, lo-fi.
+Slap Bajo M|B|r|Bajo de muestra con ataque marcado.
+Cuerdas Disco|S|r|Cuerdas cortas y altas para respuestas.
+Metales Stab|R|s|Sección de metales, golpe corto.
+Marimba Robot|P|a|Marimba de muestra, seca.
+Guitarra Nylon M|P|r|Guitarra de nylon pulsada.
+Pad Cristal Roto|D|i|Campana sin ataque: cristal sostenido.
+Organo Iglesia Bit|K|h|Órgano grande en dos octavas.
+Coro Fantasma|D|f|Voces solas, lentas.
+Pluck Lata|P|r|Púa digital corta, con sonido a lata.
+Robot Calavera|X|e|El sample & hold habla como un robot.
+Bajo Hueso|B|b|Cuadrada con sierra grave y filtro corto.
+Viento de Ultratumba|T|i|Ruido rosa por pasabanda: viento.
+Anillo de Huesos|K|c|Anillo en quinta con caída: campana ósea.
+808 Calavera|B|8|Seno con caída de tono por cable: 808.
+Bombo Oseo|F|p|Bombo con golpe de afinación.
+Caja Huesuda|F|p|Tono corto con ruido: caja.
+Lead Tibia|L|m|Lead de sierra con filtro afilado.
+Sirena Sepulcral|F|e|VCO 3 lento sobre la afinación.
+Bajo Pulso Muerto|B|w|Pulso con ancho modulado, oscuro.
+Percusion Metalica Ritual|F|p|Anillo muy corto, sin nota definida.
+Pad Fosa|D|i|Colchón grave y cerrado.
+Gotas Acidas|T|i|Azar resonante en gotas.
+Cuerda Pulsada Calavera|P|r|Cuerda pellizcada con pulso.
+El Que La Mata|X|e|El patch de presentación: quinta, LFO al filtro y trapezoide.
+Repetidor Oscuro|P|a|El trapezoide repite la nota solo.
+Ruido del Espectro|T|i|Ruido por el filtro con LFO lento.
+Silbido Autooscilante|L|e|El filtro oscila y se toca como un oscilador.
+Bajo Maton|B|b|Bajo de matriz, grueso y directo.
+Laser Matrix|F|e|Trapezoide sobre la afinación: láser.
+Wobble Asesino|B|w|LFO al filtro sobre un bajo grave.
+Telefono Muerto|L|r|Tono finito de teléfono.
+Vibrato Sucio|L|m|Pulso resonante con vibrato exagerado.
+Sirena Policia|F|e|LFO triangular al tono.
+Golpe Metalico|F|p|Anillo percusivo.
+Drone Joystick|T|i|Drone que se mueve con el joystick.
+Lluvia Acida|T|i|Ruido y resonancia que gotean.

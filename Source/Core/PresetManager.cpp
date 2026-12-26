@@ -1,3 +1,4 @@
+#include "../Help/I18n.h"
 #include "PresetManager.h"
 
 namespace flipper
@@ -33,6 +34,61 @@ File PresetManager::defaultFolder()
                .getChildFile ("Viszeversza").getChildFile ("FLIPPER").getChildFile ("Presets");
 }
 
+static String es_en (const char* a, const char* b) { return i18n::pick (a, b); }
+
+String PresetManager::familyName (char f)
+{
+    switch (f)
+    {
+        case 'B': return es_en ("BAJOS", "BASSES");    case 'L': return "LEADS";                       case 'P': return "PLUCKS";
+        case 'D': return "PADS";                       case 'K': return es_en ("TECLAS", "KEYS");      case 'R': return "BRASS";
+        case 'S': return es_en ("CUERDAS", "STRINGS"); case 'T': return es_en ("TEXTURAS", "TEXTURES"); case 'F': return "FX";
+        case 'X': return "EXPERIMENTAL";               default: return {};
+    }
+}
+String PresetManager::useText (char u)
+{
+    switch (u)
+    {
+        case 'b': return es_en ("Bajo principal del beat", "Main bass line");
+        case '8': return es_en ("808 o sub junto al bombo", "808 or sub with the kick");
+        case 'w': return es_en ("Bajo con movimiento", "Moving bass");
+        case 'm': return es_en ("Melodía principal", "Main melody");
+        case 'c': return es_en ("Contramelodía o respuesta", "Counter-melody or answer");
+        case 'h': return es_en ("Acordes de la base", "Backing chords");
+        case 'i': return es_en ("Intro, puente o corte", "Intro, bridge or break");
+        case 'f': return es_en ("Fondo detrás de la voz", "Bed behind the vocal");
+        case 'r': return es_en ("Riff corto y repetido", "Short repeated riff");
+        case 'a': return es_en ("Arpegio o secuencia", "Arpeggio or sequence");
+        case 'g': return es_en ("Transición o golpe de efecto", "Transition or impact");
+        case 'p': return es_en ("Percusión", "Percussion");
+        case 'e': return es_en ("Efecto puntual", "One-off effect");
+        case 's': return es_en ("Stab marcando el compás", "Stab on the beat");
+        default: return {};
+    }
+}
+String PresetManager::traitText (char t)
+{
+    switch (t)
+    {
+        case 'b': return es_en ("brillante", "bright");    case 'o': return es_en ("oscuro", "dark");          case 'g': return es_en ("con peso grave", "low weight");
+        case 'c': return es_en ("corto", "short");         case 's': return es_en ("sostenido", "sustained");  case 'l': return es_en ("ataque lento", "slow attack");
+        case 'm': return es_en ("se mueve", "moving");     case 'r': return es_en ("con ruido", "noisy");      case 'q': return es_en ("cola larga", "long tail");
+        default: return {};
+    }
+}
+String PresetManager::synthesisType (int e)
+{
+    switch (e)
+    {
+        case 0: return es_en ("sustractiva de 3 osciladores", "3-oscillator subtractive"); case 1: return es_en ("sustractiva con Poly-Mod", "subtractive with Poly-Mod");
+        case 2: return es_en ("sustractiva de 2 VCO", "2-VCO subtractive");                case 3: return es_en ("sustractiva DCO con sub", "DCO subtractive with sub");
+        case 4: return es_en ("sustractiva de 2 capas", "2-layer subtractive");            case 5: return es_en ("FM de 6 operadores", "6-operator FM");
+        case 6: return es_en ("muestras + filtro", "samples + filter");                    case 7: return es_en ("modular con cables", "patch-cable modular");
+        case 8: return es_en ("modular con matriz de pines", "pin-matrix modular");        default: return {};
+    }
+}
+
 PresetManager::PresetManager (File f) : folder (std::move (f)) {}
 
 bool PresetManager::read (const File& file, Preset& p)
@@ -46,9 +102,15 @@ bool PresetManager::read (const File& file, Preset& p)
     p.tags = StringArray::fromTokens (xml->getStringAttribute ("tags"), ",", "");
     p.tags.trim(); p.tags.removeEmptyStrings();
     p.favorite = xml->getBoolAttribute ("favorite");
+    p.roles = xml->getStringAttribute ("roles"); p.description = xml->getStringAttribute ("description");
     p.values.clear();
     for (auto* e : xml->getChildWithTagNameIterator ("PARAM"))
         p.values.push_back ({ e->getStringAttribute ("id"), (float) e->getDoubleAttribute ("value") });
+
+    // presets guardados antes de la V2: los interruptores van prendidos y el M1 usa sus muestras de siempre
+    auto missing = [&p] (const String& id, float v) { for (auto& kv : p.values) if (kv.first == id) return; p.values.push_back ({ id, v }); };
+    for (int i = 0; i < numFx; ++i) missing (ids::fx (i), 1.0f);
+    missing ("m1_s1_extra", 0.0f); missing ("m1_s2_extra", 0.0f);
 
     for (int e = 0; e < numEngines; ++e)
         for (auto& [id, v] : p.values)
@@ -80,7 +142,7 @@ void PresetManager::rescan()
 {
     presets.clear();
     const auto favs = factoryFavourites();
-    for (auto p : factory) { p.favorite = favs.contains (p.name); presets.push_back (std::move (p)); }
+    if (factory != nullptr) for (auto p : *factory) { p.favorite = favs.contains (p.name); presets.push_back (std::move (p)); }
     const size_t firstUser = presets.size();
     for (const auto& entry : RangedDirectoryIterator (folder, false, "*.flipper"))
     {
@@ -91,8 +153,13 @@ void PresetManager::rescan()
                [] (const Preset& a, const Preset& b) { return a.name.compareNatural (b.name) < 0; });
 }
 
+File PresetManager::save (const String& name, const String& category, const String& tags, bool favorite, const Snapshot& values)
+{
+    return save (name, category, tags, favorite, values, {}, {});
+}
+
 File PresetManager::save (const String& name, const String& category, const String& tags,
-                          bool favorite, const Snapshot& values)
+                          bool favorite, const Snapshot& values, const String& roles, const String& description)
 {
     if (! folder.createDirectory()) return {};
 
@@ -102,6 +169,8 @@ File PresetManager::save (const String& name, const String& category, const Stri
     xml.setAttribute ("category", category);
     xml.setAttribute ("tags", tags);
     xml.setAttribute ("favorite", favorite);
+    if (roles.isNotEmpty()) xml.setAttribute ("roles", roles);
+    if (description.isNotEmpty()) xml.setAttribute ("description", description);
     for (auto& [id, v] : values)
     {
         auto* e = xml.createNewChildElement ("PARAM");

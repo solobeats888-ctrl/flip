@@ -1,0 +1,96 @@
+{
+ "Brass de Piter": {
+  "jupiter8_vco2_range": 2,
+  "jupiter8_hpf": 160,
+  "jupiter8_cutoff": 1300,
+  "jupiter8_mix": 0.45
+ },
+ "Pad Cienaga": {
+  "minimoog_cutoff": 420,
+  "minimoog_osc3_range": 1,
+  "minimoog_emphasis": 0.4,
+  "minimoog_mix3": 0.9
+ },
+ "Organo Embrujado": {
+  "jupiter8_vco1_wave": 3,
+  "jupiter8_vco2_wave": 0,
+  "jupiter8_vco2_range": 2,
+  "jupiter8_cutoff": 2500,
+  "jupiter8_hpf": 20
+ },
+ "Templo Digital": {
+  "m1_s1_level": 0.8,
+  "m1_level": 0.95,
+  "cs80_level": 0.45
+ },
+ "Reese del Pantano": {
+  "juno_range": 1,
+  "juno_cutoff": 2200,
+  "juno_hpf": 2,
+  "minimoog_cutoff": 300
+ },
+ "Golpe 808 Kroko": {
+  "minimoog_osc1_range": 2,
+  "minimoog_cutoff": 320,
+  "minimoog_mix1": 1
+ },
+ "Sub Cloaca": {
+  "minimoog_osc1_range": 1,
+  "minimoog_osc2_range": 2,
+  "minimoog_mix1": 1,
+  "minimoog_mix2": 0.35,
+  "minimoog_cutoff": 300
+ },
+ "Bajo Sub Juna": {
+  "juno_range": 1
+ },
+ "Funk Mandibula": {
+  "minimoog_osc1_range": 2,
+  "minimoog_mix1": 1,
+  "minimoog_cutoff": 650,
+  "minimoog_a_sustain": 0.6
+ },
+ "Bajo Goma": {
+  "juno_range": 1,
+  "juno_decay": 0.35,
+  "juno_sustain": 0.2
+ },
+ "Bajo Anillo": {
+  "jupiter8_vco1_range": 1,
+  "jupiter8_vco2_range": 1
+ },
+ "Bajo Iluminado": {
+  "cs80_l1_feet": 1
+ },
+ "Pluck Arpegiado": {
+  "juno_cutoff": 1800,
+  "juno_res": 0.2,
+  "juno_decay": 0.3
+ },
+ "Sub con Mordida": {
+  "minimoog_osc1_range": 1
+ },
+ "Bajo Digital": {
+  "m1_s1_coarse": 0
+ },
+ "Pluck Reptil": {
+  "minimoog_mix1": 1,
+  "minimoog_cutoff": 650
+ },
+ "Acid Escamoso": {
+  "minimoog_osc1_range": 2
+ },
+ "Lead Chicle": {
+  "juno_saw": 0,
+  "juno_pulse": 1,
+  "juno_pw": 0.75,
+  "juno_pwm_src": 0
+ },
+ "Cuerdas Piramide": {
+  "cs80_balance": 0.7,
+  "cs80_l1_hpf": 500
+ },
+ "Bajo Gordo de Kroko": {
+  "minimoog_drive": 0.7
+ }
+}

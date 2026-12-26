@@ -62,10 +62,14 @@ void MixChannel::paint (Graphics& g)
     { Graphics::ScopedSaveState s (g); Path c; c.addRoundedRectangle (f, 8); g.reduceClipRegion (c); g.drawImage (faceImage (engine, ! on, realPx (g, 64)), f); }
     Rectangle<float> l (f.getRight() - 10, f.getY() - 4, 12, 12); g.setColour (Colours::black); g.fillEllipse (l.expanded (2)); if (on) { g.setColour (Colour (0x66ff3a1a)); g.fillEllipse (l.expanded (4)); } g.setColour (Colour (on ? 0xffe3391c : 0xff2a0b08)); g.fillEllipse (l); if (on) { g.setColour (Colour (0xffffb0a0)); g.fillEllipse (l.reduced (3.5f)); }
     g.setFont (font (Face::c700, 13, 0.03f)); g.setColour (on ? col::cream : col::dim); g.drawFittedText (engines()[(size_t) engine].technical, Rectangle<int> (0, 72, getWidth(), 16), Justification::centred, 1, 0.75f);
+    if (on && role != Role::none) v2::text (g, LayerAnalysis::roleName (role), { 0, 86, W, 14 }, Face::c700, 11.5f, accentOf (engine), Justification::centred, 0.03f);
+    auto box = [&] (Rectangle<float> r, const char* t, bool lit, Colour c) { g.setColour (lit ? c : Colour (0xff120c08)); g.fillRoundedRectangle (r, 4); g.setColour (lit ? c.brighter (0.3f) : (on ? Colour (0xff5b4a30) : col::line)); g.drawRoundedRectangle (r.reduced (0.5f), 4, 1); v2::text (g, t, r, Face::c700, 12.5f, lit ? col::ink : (on ? col::cream2 : Colour (0xff5b4a30)), Justification::centred, 0); };
+    box (soloBox(), "S", solo && on, col::mustardHi); box (muteBox(), "M", mute && on, Colour (0xffff6a4a));
 
     const auto s = slot(); const float y = s.getBottom() - s.getHeight() * lv;
     g.setColour (Colours::black); g.fillRoundedRectangle (s.withSizeKeepingCentre (6, s.getHeight() + 6), 3);
-    g.setColour (on ? col::mustard : Colour (0xff5b4a30)); g.fillRoundedRectangle (Rectangle<float> (s.getCentreX() - 1.5f, y, 3, s.getBottom() - y), 1.5f);
+    const bool act = on && heard;
+    g.setColour (act ? col::mustard : Colour (0xff5b4a30)); g.fillRoundedRectangle (Rectangle<float> (s.getCentreX() - 1.5f, y, 3, s.getBottom() - y), 1.5f);
     Rectangle<float> cap (s.getCentreX() - 13, y - 7, 26, 14); g.setColour (Colours::black.withAlpha (0.8f)); g.fillRoundedRectangle (cap.translated (0, 2).expanded (1), 3);
     g.setGradientFill (ColourGradient::vertical (Colour (0xffece6d8), cap.getY(), Colour (0xff8f897c), cap.getBottom())); g.fillRoundedRectangle (cap, 3); g.setColour (Colour (0xff2a2118)); g.fillRect (cap.getX() + 3, cap.getCentreY() - 1, 20.0f, 2.0f);
 
@@ -75,7 +79,7 @@ void MixChannel::paint (Graphics& g)
         ColourGradient gr (Colour (0xffe03a1e), 0, m.getY(), Colour (0xff57b04a), 0, m.getBottom(), false); gr.addColour (0.35, col::mustard); g.setGradientFill (gr);
         g.fillRect (m.reduced (1).withTop (m.getBottom() - 1 - (m.getHeight() - 2) * meter));
     }
-    v2::text (g, String (roundToInt (lv * 100)) + "%", { 0, 182, W - 0, 18 }, Face::c700, 15, on ? col::mustardHi : Colour (0xff6d5a3c), Justification::centred, 0.02f);
+    v2::text (g, String (roundToInt (lv * 100)) + "%", { 0, 182, W - 0, 18 }, Face::c700, 15, act ? col::mustardHi : Colour (0xff6d5a3c), Justification::centred, 0.02f);
 }
 void MixChannel::setMeter (float t)
 {
@@ -86,6 +90,8 @@ void MixChannel::setMeter (float t)
 void MixChannel::mouseDown (const MouseEvent& e)
 {
     dragging = false; if (e.mods.isPopupMenu()) return;
+    if (on && (soloBox().expanded (2).contains (e.position) || muteBox().expanded (2).contains (e.position)))
+    { if (e.position.y < 131) ctx.proc.setSolo (engine, ! ctx.proc.isSolo (engine)); else ctx.proc.setMute (engine, ! ctx.proc.isMute (engine)); if (onSoloMute) onSoloMute(); return; }
     if (e.position.y < 90) { if (onFace) onFace (engine); return; }
     dragging = true; ctx.proc.pushHistory(); att.beginGesture();
     const auto s = slot(); const float y = s.getBottom() - s.getHeight() * lv;
@@ -95,7 +101,7 @@ void MixChannel::mouseDown (const MouseEvent& e)
 void MixChannel::mouseDrag (const MouseEvent& e) { if (dragging) att.setValueAsPartOfGesture (jlimit (0.0f, 1.0f, d0 - (float) e.getDistanceFromDragStartY() / (slot().getHeight() * (e.mods.isShiftDown() ? 6.0f : 1.0f)))); }
 void MixChannel::mouseUp (const MouseEvent&) { if (dragging) att.endGesture(); dragging = false; }
 void MixChannel::mouseWheelMove (const MouseEvent&, const MouseWheelDetails& w) { att.setValueAsCompleteGesture (jlimit (0.0f, 1.0f, lv + jlimit (-0.05f, 0.05f, w.deltaY * 0.1f))); }
-void MixChannel::mouseDoubleClick (const MouseEvent& e) { if (! e.mods.isPopupMenu() && e.position.y >= 90) att.setValueAsCompleteGesture (ctx.proc.state.getParameter (ids::engineLevel (engine))->getDefaultValue()); }
+void MixChannel::mouseDoubleClick (const MouseEvent& e) { if (! e.mods.isPopupMenu() && e.position.y >= 90 && e.position.x > 26) att.setValueAsCompleteGesture (ctx.proc.state.getParameter (ids::engineLevel (engine))->getDefaultValue()); }
 
 //============================================================================== franja HIBRIDO
 void PlayScreen::Hybrid::paint (Graphics& g)
@@ -131,7 +137,7 @@ void PlayScreen::Hybrid::paint (Graphics& g)
 }
 
 //============================================================================== pantalla JUGAR
-PlayScreen::PlayScreen (Context& c) : ctx (c), marks (c), teacher ("", Btn::Look::small), gen (i18n::tr ("GENERAR"), Btn::Look::bigLit), vari (i18n::tr ("VARIACIONES"), Btn::Look::big), fav (i18n::tr ("FAVORITO"), Btn::Look::big), learn ("MACRO LEARN", Btn::Look::small)
+PlayScreen::PlayScreen (Context& c) : ctx (c), marks (c), teacher ("", Btn::Look::small), gen (i18n::tr ("GENERAR"), Btn::Look::bigLit), vari (i18n::tr ("VARIACIONES"), Btn::Look::big), fav (i18n::tr ("FAVORITO"), Btn::Look::big), learn ("MACRO LEARN", Btn::Look::small), clean (pk ("SONIDO LIMPIO", "CLEAN SOUND"), Btn::Look::small)
 {
     setBounds (0, 0, 1280, 800); setInterceptsMouseClicks (false, true);
     clip.setBounds (boardArea()); clip.setInterceptsMouseClicks (false, true); addAndMakeVisible (clip);
@@ -156,7 +162,7 @@ PlayScreen::PlayScreen (Context& c) : ctx (c), marks (c), teacher ("", Btn::Look
 
     // MEZCLA
     hybrid.setInterceptsMouseClicks (false, false); hybrid.setBounds (508, 336, 742, 28); addAndMakeVisible (hybrid);
-    for (int e = 0; e < numEngines; ++e) { auto& m = mix[(size_t) e]; m = std::make_unique<MixChannel> (ctx, e); m->setBounds (508 + e * 83, 374, 82, 202); m->onFace = [this] (int i) { toggle (i); }; addAndMakeVisible (*m); }
+    for (int e = 0; e < numEngines; ++e) { auto& m = mix[(size_t) e]; m = std::make_unique<MixChannel> (ctx, e); m->setBounds (508 + e * 83, 374, 82, 202); m->onFace = [this] (int i) { toggle (i); }; m->onSoloMute = [this] { soloMute(); }; addAndMakeVisible (*m); }
 
     // MACROS
     const auto& mi = flipper::macros();
@@ -166,7 +172,14 @@ PlayScreen::PlayScreen (Context& c) : ctx (c), marks (c), teacher ("", Btn::Look
         const float x = 553.0f + (float) i * 93; auto k = std::make_unique<Knob> (ctx, ids::macro (i), s); k->place (x, 632); addAndMakeVisible (*k); knobs.push_back (std::move (k));
         assigns[(size_t) i].setBounds ((int) x - 45, 760, 90, 15); addAndMakeVisible (assigns[(size_t) i]);
     }
-    learn.setBounds (1120, 601, 124, 29); learn.px = 13; learn.getProperties().set ("help", "ui:mod_source"); learn.onClick = [this] { ctx.setLearn (1); }; addAndMakeVisible (learn);
+    // ON/OFF de los seis procesamientos generales y escucha sin ninguno
+    auto sw = [this] (int fx, Knob& k, int x, int y) { auto s = std::make_unique<FxSwitch> (ctx, fx, k); s->setBounds (x, y, 38, 18); addAndMakeVisible (*s); switches.push_back (std::move (s)); };
+    sw (0, *knobs[0], 980, 104); const int macroOf[] = { 0, 3, 2, 4, 5 }; for (int i = 0; i < 5; ++i) sw (i + 1, *knobs[(size_t) macroOf[i] + 1], 553 + macroOf[i] * 93 + 11, 626);
+    clean.setBounds (976, 598, 134, 27); clean.px = 13; clean.getProperties().set ("help", ids::fxBypass); addAndMakeVisible (clean);
+    cleanAtt = std::make_unique<ParameterAttachment> (*ctx.proc.state.getParameter (ids::fxBypass), [this] (float v) { clean.lit = v > 0.5f; clean.repaint(); }, nullptr); cleanAtt->sendInitialUpdate();
+    clean.onClick = [this] { cleanAtt->setValueAsCompleteGesture (clean.lit ? 0.0f : 1.0f); };
+    ctx.proc.addListener (this);
+    learn.setBounds (1120, 598, 124, 27); learn.px = 13; learn.getProperties().set ("help", "ui:mod_source"); learn.onClick = [this] { ctx.setLearn (1); }; addAndMakeVisible (learn);
     setEngine (0); routesChanged();
 }
 
@@ -189,8 +202,29 @@ void PlayScreen::engineStates()
     }
     for (auto& p : parts) p.second = tot > 0.001f ? p.second / tot : 1.0f / (float) parts.size();
     if (parts != hybrid.parts) { hybrid.parts = parts; hybrid.repaint(); }
-    marks.setStates (engine, on);
+    marks.setStates (engine, on); soloMute();
     if (wasOn != on[(size_t) engine]) { wasOn = on[(size_t) engine]; if (onStaticChanged) onStaticChanged(); }
+}
+
+void PlayScreen::soloMute()
+{
+    bool any = false; auto isOn = [this] (int e) { return ctx.proc.state.getParameter (ids::engineOn (e))->getValue() > 0.5f; };
+    for (int e = 0; e < numEngines; ++e) any |= isOn (e) && ctx.proc.isSolo (e);
+    for (int e = 0; e < numEngines; ++e) if (mix[(size_t) e]) mix[(size_t) e]->setHeard (ctx.proc.isSolo (e), ctx.proc.isMute (e), ! ctx.proc.isMute (e) && (! any || ctx.proc.isSolo (e)));
+}
+
+void PlayScreen::measureRoles()
+{
+    const auto now = SoundGenerator::capture (ctx.proc.state); std::vector<int> on; for (int e = 0; e < numEngines; ++e) if (ctx.proc.state.getParameter (ids::engineOn (e))->getValue() > 0.5f) on.push_back (e);
+    auto show = [this] { for (int e = 0; e < numEngines; ++e) if (mix[(size_t) e]) mix[(size_t) e]->setRole (ctx.roles[(size_t) e]); };
+    if (on.size() < 2) { ctx.roles.fill (Role::none); measured.clear(); show(); return; }
+    // un hibrido de fabrica ya sabe para que puso a cada motor
+    const auto name = ctx.proc.state.state.getProperty (presetName).toString();
+    for (auto& p : ctx.proc.presets.all()) if (p.roles.length() == (int) on.size() && p.name == name) { bool same = true; for (int e = 0; e < numEngines; ++e) same &= p.engineOn[(size_t) e] == (std::find (on.begin(), on.end(), e) != on.end()); if (same) { ctx.roles.fill (Role::none); for (size_t i = 0; i < on.size(); ++i) ctx.roles[(size_t) on[i]] = (Role) (char) p.roles[(int) i]; measured.clear(); show(); return; } }
+    if (! measured.empty() && SoundGenerator::equal (measured, now)) return;
+    measured = now; if (probe == nullptr) probe = std::make_unique<SoundProbe>();
+    float low = 0; for (auto& p : ctx.proc.presets.all()) if (p.name == name) low = p.family == 'B' ? 1.0f : 0.0f;
+    probe->layers (now, low > 0.5f ? 36 : 48, [z = SafePointer<PlayScreen> (this), show] (std::vector<Layer> l) { if (z == nullptr) return; z->ctx.roles.fill (Role::none); if (l.size() > 1) for (auto& q : l) z->ctx.roles[(size_t) q.engine] = q.role; show(); });
 }
 
 void PlayScreen::routesChanged()
@@ -201,10 +235,11 @@ void PlayScreen::routesChanged()
     for (int i = 0; i < 8; ++i) assigns[(size_t) i].set (n[i].isEmpty() ? pk (es[i], en[i]) : "+ " + n[i].joinIntoString (", "));
 }
 
-void PlayScreen::visibilityChanged() { anim.setVisible (isVisible()); if (isVisible()) startTimerHz (12); else stopTimer(); }
+void PlayScreen::visibilityChanged() { anim.setVisible (isVisible()); if (isVisible()) { dirty.store (true); soloMute(); startTimerHz (12); } else stopTimer(); }
 void PlayScreen::timerCallback()
 {
     if (! isVisible()) { stopTimer(); return; }
+    if (dirty.exchange (false)) quiet = 6; else if (quiet > 0 && --quiet == 0) measureRoles();       // recien cuando dejas de mover cosas
     for (int e = 0; e < numEngines; ++e)
     {
         const float p = ctx.proc.engineMeter (e);                    // -48 a 0 dB
@@ -228,7 +263,7 @@ void PlayScreen::generateMenu()
 void PlayScreen::saveFavorite()
 {
     const auto s = SoundGenerator::capture (ctx.proc.state); const String name = u8 (engines()[(size_t) engine].character) + " " + Time::getCurrentTime().formatted ("%d-%m %H.%M");
-    if (ctx.proc.presets.save (name, PresetManager::categoryFor (s), "favorito", true, s).existsAsFile()) { ctx.proc.presets.rescan(); ctx.syncTimeline(); ctx.proc.state.state.setProperty (presetName, name, nullptr); if (onSoundChanged) onSoundChanged(); }
+    if (ctx.proc.presets.save (name, PresetManager::categoryFor (s), "favorito", true, s, ctx.rolesText(), {}).existsAsFile()) { ctx.proc.presets.rescan(); ctx.syncTimeline(); ctx.proc.state.state.setProperty (presetName, name, nullptr); if (onSoundChanged) onSoundChanged(); }
 }
 
 void PlayScreen::drawStatic (Graphics& g)
@@ -264,6 +299,6 @@ void PlayScreen::drawStatic (Graphics& g)
     module (g, { 1038, 78, 226, 232 }, pk ("GENERADOR", "GENERATOR"));
     module (g, { 494, 324, 770, 256 }, pk ("MEZCLA DE MOTORES", "ENGINE MIX"));
     module (g, { 494, 594, 770, 190 }, "MACROS");
-    v2::text (g, pk ("8 MACROS PARA TODO EL SONIDO", "8 MACROS FOR THE WHOLE SOUND"), { 870, 606, 240, 18 }, Face::c600, 12, col::dim, Justification::centredRight, 0.05f);
+    v2::text (g, pk ("8 MACROS PARA TODO EL SONIDO", "8 MACROS FOR THE WHOLE SOUND"), { 726, 606, 240, 18 }, Face::c600, 12, col::dim, Justification::centredRight, 0.05f);
 }
 }

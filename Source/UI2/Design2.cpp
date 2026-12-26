@@ -344,7 +344,9 @@ Dock::Dock (Context& c) : ctx (c), routes (c),
     {
         const float x = ox + 10 + (float) i * 112;
         KnobStyle s; s.size = 46; s.label = i18n::tr (String::fromUTF8 (mi[(size_t) i].label)); s.gold = true; s.accent = col::mustard; s.macro = i; s.labelPx = 11.5f;
-        auto k = std::make_unique<Knob> (ctx, ids::macro (i), s); k->place (x + 53, oy + 10); macros.addAndMakeVisible (*k); knobs.push_back (std::move (k));
+        auto k = std::make_unique<Knob> (ctx, ids::macro (i), s); k->place (x + 53, oy + 10); macros.addAndMakeVisible (*k);
+        { const int fxOf[] = { 1, -1, 3, 2, 4, 5, -1, -1 }; if (fxOf[i] >= 0) { auto sw = std::make_unique<FxSwitch> (ctx, fxOf[i], *k); sw->setBounds ((int) x + 74, (int) oy + 2, 38, 18); macros.addAndMakeVisible (*sw); switches.push_back (std::move (sw)); } }
+        knobs.push_back (std::move (k));
         assigns[(size_t) i].setBounds ((int) x + 4, (int) oy + 96, 98, 16); assigns[(size_t) i].setInterceptsMouseClicks (false, false); macros.addAndMakeVisible (assigns[(size_t) i]);
     }
     learn.px = 22; learn.setBounds ((int) ox + 914, (int) oy + 2, 140, 52); macros.addAndMakeVisible (learn);

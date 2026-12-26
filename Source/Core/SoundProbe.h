@@ -1,6 +1,8 @@
 #pragma once
 #include "SoundGenerator.h"
 #include <juce_audio_basics/juce_audio_basics.h>
+#include "LayerAnalysis.h"
+#include "Bench.h"
 #include <deque>
 #include <memory>
 #include <atomic>
@@ -28,6 +30,7 @@ public:
     static Snapshot merge (const Snapshot& base, const Snapshot& sound);
     void listen (const Snapshot& full, double sampleRate, bool bass, std::function<void (Audio)>);
     void measure (int key, const Snapshot& full, std::function<void (SoundDna)>);   // un pedido nuevo con la misma clave reemplaza al anterior
+    void layers (const Snapshot& full, int note, std::function<void (std::vector<Layer>)>);   // cada motor solo, medido contra el resto
     void waitForTest() { while (isBusy()) { juce::Thread::sleep (2); handleUpdateNowIfNeeded(); } }
     bool isBusy() const noexcept { return busy || ! queue.empty(); }
 
@@ -35,7 +38,8 @@ public:
     void renderNow (const Snapshot& full, juce::AudioBuffer<float>&, double sampleRate, const juce::MidiMessageSequence&);   // para pruebas
 
 private:
-    struct Job { int key = 0; Snapshot sound; double rate = 44100.0; bool bass = false; std::function<void (Audio)> onAudio; std::function<void (SoundDna)> onDna; std::shared_ptr<juce::AudioBuffer<float>> audio; SoundDna dna; };
+    struct Job { int key = 0; Snapshot sound; double rate = 44100.0; bool bass = false; std::function<void (Audio)> onAudio; std::function<void (SoundDna)> onDna; std::shared_ptr<juce::AudioBuffer<float>> audio; SoundDna dna;
+                 std::function<void (std::vector<Layer>)> onLayers; std::shared_ptr<Bench> bench; std::vector<Layer> found; int note = 48; };
     void run() override;
     void handleAsyncUpdate() override;
     void pump();

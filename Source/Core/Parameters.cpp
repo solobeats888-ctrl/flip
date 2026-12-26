@@ -42,6 +42,7 @@ namespace ids
 {
     juce::String engineOn    (int e) { return juce::String (engines()[(size_t) e].id) + "_on"; }
     juce::String engineLevel (int e) { return juce::String (engines()[(size_t) e].id) + "_level"; }
+    juce::String fx          (int i) { static const char* n[] = { "fx_character", "fx_body", "fx_texture", "fx_movement", "fx_width", "fx_space" }; return n[i]; }
     juce::String macro       (int m) { return juce::String ("macro_") + macros()[(size_t) m].id; }
 }
 
@@ -96,6 +97,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 
     // modulacion (MOD A-D y LFO 1-2): al final, no cambia el orden anterior
     ModMatrix::addParameters (layout);
+    // V2: interruptores de los procesamientos generales y muestras nuevas del M1.
+    // Siempre al final de la lista: el orden y los ids anteriores no cambian.
+    const char* fxNames[] = { "Character On", "Cuerpo On", "Textura On", "Movimiento On", "Anchura On", "Espacio On" };
+    for (int i = 0; i < numFx; ++i)
+        layout.add (std::make_unique<AudioParameterBool> (ParameterID { ids::fx (i), 1 }, fxNames[i], true));
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { ids::fxBypass, 1 }, "Sonido Limpio", false));
+    dsp::M1Engine::addExtraParameters (layout);
     return layout;
 }
 

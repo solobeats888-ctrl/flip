@@ -6,6 +6,7 @@ namespace flipper
 {
 constexpr int numEngines = 9;
 constexpr int numMacros  = 8;
+constexpr int numFx      = 6;
 
 // Coordenadas en el "espacio de diseno" de 1024 x 1536 (la imagen aprobada).
 struct EngineInfo
@@ -32,6 +33,9 @@ namespace ids
     juce::String engineLevel (int engine);
     juce::String macro       (int macro);
     inline const juce::String character { "character" };
+    /** Interruptores ON/OFF (V2): 0 CHARACTER, 1 CUERPO, 2 TEXTURA, 3 MOVIMIENTO, 4 ANCHURA, 5 ESPACIO. */
+    juce::String fx          (int index);
+    inline const juce::String fxBypass { "fx_bypass" };                // SONIDO LIMPIO: escucha sin ninguno de los seis
 
     // propiedades de UI guardadas en el estado (no automatizables)
     inline const juce::Identifier selectedEngine { "selectedEngine" };
