@@ -150,7 +150,7 @@ PlayScreen::PlayScreen (Context& c) : ctx (c), marks (c), teacher ("", Btn::Look
     // GENERAR
     gen.px = 34; gen.setBounds (1052, 100, 198, 86); vari.px = 21; vari.setBounds (1052, 196, 198, 46); fav.px = 21; fav.setBounds (1052, 250, 198, 46);
     gen.getProperties().set ("help", "ui:generate"); vari.getProperties().set ("help", "ui:variations"); fav.getProperties().set ("help", "ui:favorite");
-    gen.onClick = [this] { ctx.proc.generateSound(); if (onSoundChanged) onSoundChanged(); }; vari.onClick = [this] { variations(); }; fav.onClick = [this] { saveFavorite(); };
+    gen.onClick = [this] { auto t = [this] { return pk ("Semilla ", "Seed ") + String (ctx.proc.lastSeed()); }; ctx.act ('G', i18n::tr ("GENERADO"), [this, t] { ctx.proc.generateSound(); ctx.proc.state.state.setProperty (presetName, t(), nullptr); }, t); }; vari.onClick = [this] { variations(); }; fav.onClick = [this] { saveFavorite(); };
     gen.onMenu = [this] { generateMenu(); };
     for (auto* b : { &gen, &vari, &fav }) addAndMakeVisible (*b);
 
@@ -217,18 +217,18 @@ void PlayScreen::variations()
     const auto base = (uint32) Random::getSystemRandom().nextInt (999990) + 1; auto v = std::make_shared<std::array<Snapshot, 4>>();
     for (int i = 0; i < 4; ++i) (*v)[(size_t) i] = ctx.proc.variation (base + (uint32) i);
     PopupMenu m; m.setLookAndFeel (&getLookAndFeel()); m.addSectionHeader (i18n::tr ("VARIACIONES")); for (int i = 0; i < 4; ++i) m.addItem (i + 1, i18n::tr (u8 ("VARIACIÓN")) + " " + String (i + 1));
-    m.showMenuAsync (PopupMenu::Options().withTargetComponent (&vari), [safe = SafePointer<PlayScreen> (this), v] (int r) { if (safe && r > 0) { safe->ctx.proc.applyWithHistory ((*v)[(size_t) r - 1]); if (safe->onSoundChanged) safe->onSoundChanged(); } });
+    m.showMenuAsync (PopupMenu::Options().withTargetComponent (&vari), [safe = SafePointer<PlayScreen> (this), v] (int r) { if (safe && r > 0) safe->ctx.act ('V', i18n::tr (u8 ("VARIACIÓN")), [safe, v, r] { safe->ctx.proc.applyWithHistory ((*v)[(size_t) r - 1]); }, [r] { return String (r) + pk (" de 4", " of 4"); }); });
 }
 void PlayScreen::generateMenu()
 {
     auto& p = ctx.proc; PopupMenu m; m.setLookAndFeel (&getLookAndFeel()); m.addSectionHeader (i18n::tr ("GENERADO") + (p.generatedCount() > 0 ? "  (" + String (p.generatedIndex() + 1) + " / " + String (p.generatedCount()) + ")" : String()));
     m.addItem (1, pk ("SONIDO GENERADO ANTERIOR", "PREVIOUS GENERATED SOUND"), p.generatedIndex() > 0); m.addItem (2, pk ("SONIDO GENERADO SIGUIENTE", "NEXT GENERATED SOUND"), p.generatedIndex() < p.generatedCount() - 1);
-    m.showMenuAsync (PopupMenu::Options().withTargetComponent (&gen), [safe = SafePointer<PlayScreen> (this)] (int r) { if (! safe || r == 0) return; if (r == 1) safe->ctx.proc.previousGenerated(); else safe->ctx.proc.nextGenerated(); if (safe->onSoundChanged) safe->onSoundChanged(); });
+    m.showMenuAsync (PopupMenu::Options().withTargetComponent (&gen), [safe = SafePointer<PlayScreen> (this)] (int r) { if (! safe || r == 0) return; safe->ctx.act ('G', i18n::tr ("GENERADO"), [safe, r] { if (r == 1) safe->ctx.proc.previousGenerated(); else safe->ctx.proc.nextGenerated(); }); });
 }
 void PlayScreen::saveFavorite()
 {
     const auto s = SoundGenerator::capture (ctx.proc.state); const String name = u8 (engines()[(size_t) engine].character) + " " + Time::getCurrentTime().formatted ("%d-%m %H.%M");
-    if (ctx.proc.presets.save (name, PresetManager::categoryFor (s), "favorito", true, s).existsAsFile()) { ctx.proc.presets.rescan(); ctx.proc.state.state.setProperty ("presetName", name, nullptr); if (onSoundChanged) onSoundChanged(); }
+    if (ctx.proc.presets.save (name, PresetManager::categoryFor (s), "favorito", true, s).existsAsFile()) { ctx.proc.presets.rescan(); ctx.syncTimeline(); ctx.proc.state.state.setProperty (presetName, name, nullptr); if (onSoundChanged) onSoundChanged(); }
 }
 
 void PlayScreen::drawStatic (Graphics& g)

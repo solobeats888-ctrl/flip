@@ -62,7 +62,20 @@ struct Context
     void knobTapped (Knob&);
 
     juce::String nameOf (const juce::String& id) const;
+
+    // HISTORIAL: act() anota lo que estabas editando, hace la accion y anota el resultado
+    void act (juce::juce_wchar kind, const juce::String& title, const std::function<void()>& what, const std::function<juce::String()>& sub = {}, const juce::String& newName = {});
+    void syncTimeline();                          // si el sonido cambio a mano, lo anota como EDITADO
+    std::function<void()> onSound;                // cambio el sonido entero (cabecera, LAB)
+
+    // BLOQUEOS al generar
+    bool isLocked (const juce::String& id) const { return SoundGenerator::isLocked (id, locks); }
+    void setLock (const juce::String& lockId, bool);
+    void refreshLocks();
+    static bool canLock (const juce::String& id) { return id == ids::character || id.startsWith ("macro_") || SoundGenerator::groupOf (id).isNotEmpty(); }
+    std::set<juce::String> locks;
 };
+inline const juce::Identifier presetName { "presetName" };
 
 //============================================================================== capa fija
 /** Dibuja su contenido una sola vez por escala y despues solo copia la zona pedida. */
@@ -123,6 +136,7 @@ struct Knob : public juce::Component
     KnobStyle style;
     bool dropTarget = false; juce::Colour dropColour;
     float pulse = 0.0f;                           // brillo de MACRO LEARN
+    bool locked = false;                          // candado: no cambia al generar
 
 private:
     juce::Rectangle<float> local() const;
@@ -142,6 +156,8 @@ private:
 };
 
 //============================================================================== botones y pantallitas
+juce::Path padlock (juce::Rectangle<float>);
+
 struct Btn : public juce::Button
 {
     enum class Look { small, big, bigLit, tab, mode, swtch, sel };
@@ -149,7 +165,7 @@ struct Btn : public juce::Button
     void paintButton (juce::Graphics&, bool, bool) override;
     std::function<void()> onMenu;                 // click derecho
     void mouseDown (const juce::MouseEvent& e) override { if (e.mods.isPopupMenu() && onMenu) onMenu(); else juce::Button::mouseDown (e); }
-    Look look; bool lit = false; float px = 13.0f; int icon = -1; juce::Colour accent { 0xff8fae3a };  // icon: 0 deshacer, 1 rehacer, 2 volver
+    Look look; bool lit = false; float px = 13.0f; int icon = -1; juce::Colour accent { 0xff8fae3a };  // icon: 0 deshacer, 1 rehacer, 2 volver, 3 play, 4 stop, 5 dado, 6 siguiente
 };
 
 /** Pantalla verde: se dibuja sola y solo cuando le avisan que algo cambio. */

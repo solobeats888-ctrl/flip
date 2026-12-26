@@ -1,6 +1,7 @@
 #pragma once
 #include "Design2.h"
 #include "Play2.h"
+#include "Lab2.h"
 #include "../Help/HelpUI.h"
 #include "../UI/Controls.h"
 
@@ -21,6 +22,10 @@ public:
     flipper::v2::Context ctx;
     std::unique_ptr<flipper::v2::DesignScreen> design;
     std::unique_ptr<flipper::v2::PlayScreen> play;
+    std::unique_ptr<flipper::v2::LabScreen> lab;
+    flipper::v2::LessonRun lesson { ctx };
+    std::unique_ptr<flipper::v2::Coach> coach;
+    void goToStep();                                              // MAESTRO: muestra la perilla del paso actual
     juce::Component root;
 
 private:
@@ -32,6 +37,7 @@ private:
     juce::String paramOf (juce::Component*) const;
     void paramMenu (const juce::String&, juce::Point<int> screen);
     void scaleMenu();
+    juce::Rectangle<int> locateStep();
     void stepPreset (int);
     void refreshHeader();
     struct Lcd : juce::Component

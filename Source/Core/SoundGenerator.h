@@ -27,7 +27,8 @@ public:
         int style = 0;                 // indice en styleNames()
         int selectedEngine = 8;        // motor base del modo CLASICO
         float mutateAmount = 0.25f;
-        std::set<juce::String> locks;  // ids de motor, "macros", "character"
+        std::set<juce::String> locks;  // ids de motor, "macros", "character", "g:osc|filter|env|mod" (grupo), "p:<id>" (perilla)
+        std::set<juce::String> only;   // vacio = todo; si no, solo cambian estos grupos (osc, filter, env, mod)
     };
 
     static const juce::StringArray& styleNames();
@@ -40,6 +41,10 @@ public:
 
     /** Saca de la foto todo lo que esta bloqueado. */
     static Snapshot withoutLocked (Snapshot, const std::set<juce::String>& locks);
+    /** Grupo de un parametro de motor: "osc", "filter", "env", "mod"; vacio si es mezcla, macro u otra cosa. */
+    static juce::String groupOf (const juce::String& paramId);
+    static bool     isLocked (const juce::String& paramId, const std::set<juce::String>& locks);
+    static Snapshot onlyGroups (Snapshot, const std::set<juce::String>& groups);
     static bool     equal (const Snapshot&, const Snapshot&);
 
     static std::set<juce::String> parseLocks (const juce::String&);

@@ -233,6 +233,41 @@ void Context::knobTapped (Knob& k)
     else if (learn == 2 && k.style.macro >= 0) assignMacro (k.style.macro);
 }
 
+void Context::syncTimeline()
+{
+    auto& tl = proc.timeline; auto now = SoundGenerator::capture (proc.state); auto& st = proc.state.state;
+    if (tl.locate (now)) { st.setProperty (presetName, tl.all()[(size_t) tl.current()].name, nullptr); return; }
+    const String name = st.getProperty (presetName).toString();
+    if (tl.all().empty()) { tl.push ({ 'I', i18n::pick ("INICIO", "START"), name.isEmpty() ? i18n::pick ("Sonido inicial", "Init sound") : name, name, std::move (now) }); return; }
+    std::map<String, float> before; for (auto& [id, v] : tl.all()[(size_t) tl.current()].sound) before[id] = v;
+    int n = 0; String first;
+    for (auto& [id, v] : now) { auto it = before.find (id); if (it == before.end() || std::abs (it->second - v) > 1.0e-4f) { ++n; if (first.isEmpty()) first = id; } if (it != before.end()) before.erase (it); }
+    for (auto& [id, v] : before) { ++n; if (first.isEmpty()) first = id; }
+    const String what = n == 1 ? (first.startsWithChar ('@') ? i18n::pick ("Modulación", "Modulation") : nameOf (first)) : String (n) + i18n::pick (" controles", " controls");
+    tl.push ({ 'E', i18n::pick ("EDITADO", "EDITED"), what, name, std::move (now) });
+}
+void Context::act (juce_wchar kind, const String& title, const std::function<void()>& what, const std::function<String()>& sub, const String& newName)
+{
+    syncTimeline(); what();
+    if (newName.isNotEmpty()) proc.state.state.setProperty (presetName, newName, nullptr);
+    auto now = SoundGenerator::capture (proc.state);
+    if (! proc.timeline.locate (now)) proc.timeline.push ({ kind, title, sub ? sub() : String(), proc.state.state.getProperty (presetName).toString(), std::move (now) });
+    if (onSound) onSound();
+}
+void Context::refreshLocks()
+{
+    locks = SoundGenerator::parseLocks (proc.state.state.getProperty (ids::locks).toString());
+    for (auto* k : knobs) if (const bool l = isLocked (k->id); l != k->locked) { k->locked = l; k->repaint(); }
+}
+void Context::setLock (const String& id, bool on) { proc.setLocked (id, on); refreshLocks(); }
+
+Path padlock (Rectangle<float> r)
+{
+    Path p; const float w = r.getWidth(), h = r.getHeight(); p.addRoundedRectangle (r.getX(), r.getY() + h * 0.44f, w, h * 0.56f, w * 0.13f);
+    Path a; a.startNewSubPath (r.getX() + w * 0.2f, r.getY() + h * 0.48f); a.lineTo (r.getX() + w * 0.2f, r.getY() + h * 0.32f); a.addCentredArc (r.getCentreX(), r.getY() + h * 0.32f, w * 0.3f, h * 0.27f, 0, -MathConstants<float>::halfPi, MathConstants<float>::halfPi); a.lineTo (r.getX() + w * 0.8f, r.getY() + h * 0.48f);
+    PathStrokeType (w * 0.16f).createStrokedPath (a, a); p.addPath (a); return p;
+}
+
 String Context::nameOf (const String& id) const
 {
     auto it = names.find (id);
@@ -308,7 +343,7 @@ Knob::Knob (Context& c, const String& pid, KnobStyle s)
     ctx.knobs.push_back (this);
     ctx.names[pid] = style.shortName.isNotEmpty() ? style.shortName : style.label;
     v = param.getValue();
-    setRoutes();
+    setRoutes(); locked = c.isLocked (pid);
 }
 
 Knob::~Knob() { ctx.knobs.erase (std::remove (ctx.knobs.begin(), ctx.knobs.end(), this), ctx.knobs.end()); }
@@ -424,6 +459,7 @@ void Knob::paint (Graphics& g)
         v2::text (g, t, b, Face::c700, 11, col::ink, Justification::centred, 0.0f);
     };
     if (mod) badge (nMod > 1 ? String (nMod) : ModMatrix::sourceName (mod->source).getLastCharacters (1), ModMatrix::sourceColour (mod->source), false);
+    if (locked) { Rectangle<float> b (f.getX() - 5, f.getBottom() - 14, 17, 17); g.setColour (Colours::black); g.fillEllipse (b.expanded (1)); g.setColour (col::mustard); g.fillEllipse (b); g.setColour (col::ink); g.fillPath (padlock (b.reduced (5, 3.6f))); }
     if (mac) badge (nMac > 1 ? "M" + String (nMac) + "x" : ModMatrix::sourceName (mac->source), col::cream, true);
 }
 
@@ -590,6 +626,10 @@ void Btn::paintButton (Graphics& g, bool over, bool down)
         return;
     }
     auto tb = b;
+    if (icon == 3) { g.setColour (c); g.fillPath (arrow ({ b.getX() + 12, b.getCentreY() - 5, 9, 10 }, 1)); tb = b.withTrimmedLeft (18); }
+    if (icon == 4) { g.setColour (c); g.fillRect (b.getX() + 12, b.getCentreY() - 4.5f, 9.0f, 9.0f); tb = b.withTrimmedLeft (18); }
+    if (icon == 5) { Rectangle<float> d = Rectangle<float> (16, 16).withCentre (b.getCentre()); g.setColour (c); g.fillRoundedRectangle (d, 3.5f); g.setColour (gold ? col::mustardHi : Colour (0xff1c120b)); for (auto o : { Point<float> (-4, -4), { 4, -4 }, { 0, 0 }, { -4, 4 }, { 4, 4 } }) g.fillEllipse (Rectangle<float> (3.4f, 3.4f).withCentre (d.getCentre() + o)); return; }
+    if (icon == 6) { g.setColour (c); g.fillPath (arrow ({ b.getRight() - 18, b.getCentreY() - 4, 7, 8 }, 1)); tb = b.withTrimmedRight (13); }
     if (icon == 2) { g.setColour (c); g.fillPath (arrow ({ b.getX() + 11, b.getCentreY() - 4, 7, 8 }, 0)); tb = b.withTrimmedLeft (13); }
     v2::text (g, t, tb.translated (0, big ? 1.0f : 0.0f), big ? Face::bebas : Face::c700, px, c, Justification::centred, 0.05f);
 }

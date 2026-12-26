@@ -84,6 +84,9 @@ void FlipperProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 
     // sonidos del tablero (solo si el usuario los activo en LAB)
     sfx.render (buffer, buffer.getNumSamples());
+
+    // ESCUCHAR de LAB (solo si hay algo sonando)
+    if (previewOn.load (std::memory_order_relaxed)) renderPreview (buffer);
 }
 
 void FlipperProcessor::getStateInformation (juce::MemoryBlock& dest)
@@ -112,6 +115,7 @@ Gen::Settings FlipperProcessor::generatorSettings() const
     s.selectedEngine = (int) state.state.getProperty (ids::selectedEngine, 8);
     s.mutateAmount = (float) state.state.getProperty (ids::mutateAmount, 0.25f);
     s.locks = Gen::parseLocks (state.state.getProperty (ids::locks).toString());
+    s.only = Gen::parseLocks (state.state.getProperty (ids::genOnly).toString());
     return s;
 }
 
@@ -228,3 +232,27 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 #endif
 
 float FlipperProcessor::engineMeter (int e) const noexcept { return synth != nullptr ? synth->meter (e) : 0.0f; }
+
+void FlipperProcessor::playPreview (std::shared_ptr<const juce::AudioBuffer<float>> b)
+{
+    if (b == nullptr || b->getNumSamples() == 0) return;
+    {
+        const juce::SpinLock::ScopedLockType sl (previewLock);
+        previewBuf.swap (b); previewPos = 0; previewFade = 0;
+        previewStop.store (false); previewOn.store (true);
+    }   // el buffer anterior se libera aca, en el hilo de mensajes
+}
+
+void FlipperProcessor::renderPreview (juce::AudioBuffer<float>& out) noexcept
+{
+    const juce::SpinLock::ScopedTryLockType sl (previewLock);
+    if (! sl.isLocked() || previewBuf == nullptr) return;
+    constexpr int fade = 512; const int n = out.getNumSamples(), len = previewBuf->getNumSamples();
+    for (int i = 0; i < n; ++i)
+    {
+        if (previewPos >= len || previewFade >= fade) { previewOn.store (false); return; }
+        const float g = 1.0f - (float) previewFade / (float) fade;
+        for (int c = 0; c < out.getNumChannels(); ++c) out.addSample (c, i, g * previewBuf->getSample (juce::jmin (c, previewBuf->getNumChannels() - 1), previewPos));
+        ++previewPos; if (previewStop.load (std::memory_order_relaxed)) ++previewFade;
+    }
+}

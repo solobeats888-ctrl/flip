@@ -89,6 +89,13 @@ void drawAdsr (Graphics& g, Rectangle<float> b, Colour c, float a, float d, floa
 
 void scopeCap (Graphics& g, const String& t) { v2::text (g, t, { 8, 4, 400, 14 }, Face::c700, 11, col::scopeText, Justification::centredLeft, 0.08f); }
 
+Rectangle<int> EnginePage2::controlRect (const String& id)
+{
+    for (auto* c : getChildren()) if (c->isVisible() && c->getProperties()["help"].toString() == id)
+    { if (auto* k = dynamic_cast<Knob*> (c)) return (k->style.waveRing || ! k->style.ring.isEmpty()) ? k->face().expanded (20, 17).getSmallestIntegerContainer() : k->face().expanded (10).withTrimmedBottom (-28).getSmallestIntegerContainer(); return c->getBounds(); }
+    return {};
+}
+
 Bands filterBands (Context& ctx, const String& id, String& cap)
 {
     auto* p = ctx.proc.state.getParameter (id); const float v = p->getValue();
@@ -200,6 +207,7 @@ public:
 
     void routesChanged() override { filt->repaint(); }
 
+    Rectangle<float> moduleAt (Point<float> p) const override { for (auto r : { Rectangle<float> (16, 136, 124, 250), { 152, 136, 556, 250 }, { 720, 136, 300, 250 }, { 1032, 136, 232, 250 }, { 16, 400, 560, 216 }, { 588, 400, 332, 216 }, { 932, 400, 332, 216 } }) if (r.contains (p)) return r; return {}; }
     void drawStatic (Graphics& g) override
     {
         module (g, { 16, 136, 124, 250 }, "CONTROL");

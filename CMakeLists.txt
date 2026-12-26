@@ -96,6 +96,7 @@ set(FLIPPER_SOURCES
     Source/Core/SoundGenerator.cpp
     Source/Core/PresetManager.cpp
     Source/Core/FactoryPresets.cpp
+    Source/Core/SoundProbe.cpp
     Source/Core/PinballSfx.cpp
     Source/Anim/AnimationLayer.cpp
     Source/DSP/MinimoogEngine.cpp
@@ -126,6 +127,8 @@ set(FLIPPER_SOURCES
     Source/UI2/Design2.cpp
     Source/UI2/Engines2.cpp
     Source/UI2/Play2.cpp
+    Source/UI2/Lab2.cpp
+    Source/UI2/Teacher2.cpp
     Source/UI2/Editor2.cpp)
 
 # ---------------------------------------------------------------- plugin

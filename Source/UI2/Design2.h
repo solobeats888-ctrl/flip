@@ -10,6 +10,9 @@ public:
     explicit EnginePage2 (Context& c) : ctx (c) { setInterceptsMouseClicks (false, true); setBounds (0, 0, 1280, 800); }
     virtual void drawStatic (juce::Graphics&) = 0;
     virtual void routesChanged() {}
+    virtual void reveal (const juce::String&) {}                                     // muestra el control si esta en una solapa
+    virtual juce::Rectangle<int> controlRect (const juce::String& id);               // zona del control en la pantalla (MAESTRO)
+    virtual juce::Rectangle<float> moduleAt (juce::Point<float>) const { return {}; }  // modulo que contiene ese punto
     std::function<void()> onStatic;                                 // su parte fija cambio (hay que redibujarla)
     virtual juce::StringArray extraParams() const { return {}; }   // controles que no son perillas (para las pruebas)
 protected:
@@ -72,6 +75,7 @@ public:
     void showMacros (bool);
     void setOpen (bool);
     bool isOpen() const { return open; }
+    bool macrosShown() const { return macrosOn; }
     std::function<void()> onStaticChanged;
     std::array<std::unique_ptr<SourceChip>, 6> chips;
     void visibilityChanged() override { updateTimer(); }

@@ -110,6 +110,7 @@ public:
         for (auto& t : texts) v2::text (g, t.t, t.r, Face::c700, t.px, t.c, t.j, 0.06f);
     }
     void routesChanged() override { for (auto* s : filterScopes) s->repaint(); }
+    Rectangle<float> moduleAt (Point<float> p) const override { for (auto& m : mods) if (m.r.contains (p)) return m.r; return {}; }
 
 protected:
     struct M { Rectangle<float> r; String t; }; struct T { String t; Rectangle<float> r; float px; Colour c; Justification j; };
@@ -376,6 +377,7 @@ struct TrapPage : Page2
         }
         select (0);
     }
+    void reveal (const String& id) override { if (id.startsWith ("dx7_op")) { const int o = id.substring (6, 7).getIntValue() - 1; if (o >= 0 && o < 6 && o != sel && ! id.endsWith ("_level")) select (o); } }
     bool carrier (int o) const { return (dsp::DX7Engine::algorithms()[(size_t) alg->alg - 1].carriers >> o) & 1; }
     void roles() { for (int o = 0; o < (int) ops.size(); ++o) ops[(size_t) o]->setButtonText ("OP " + String (o + 1) + u8 (" · ") + (carrier (o) ? pk ("SUENA", "SOUND") : pk ("MOD", "MOD"))); if (onStatic && ! ops.empty()) onStatic(); }
     void select (int o)
@@ -533,6 +535,9 @@ struct Joy2 : Component
 };
 struct MataPage : Page2
 {
+    PinMatrix2* pins = nullptr;
+    Rectangle<int> controlRect (const String& id) override
+    { for (int r = 0; r < 8; ++r) for (int k = 0; k < 7; ++k) if (id == dsp::VCS3Engine::pinId (r, k)) return (pins->cell (r, k) + pins->getPosition().toFloat()).toNearestInt(); return Page2::controlRect (id); }
     explicit MataPage (Context& c) : Page2 (c, 8)
     {
         auto four = [this] (float x, float w, const String& t, const String& o, std::array<const char*, 4> ids, std::array<String, 4> l) { mod (x, 136, w, 250, t); for (int i = 0; i < 4; ++i) K (o + ids[(size_t) i], x + w * (i % 2 ? 0.74f : 0.27f), 164.0f + (float) (i / 2) * 110, 54, l[(size_t) i], t + " " + i18n::tr (l[(size_t) i]), i == 0); };
@@ -552,7 +557,7 @@ struct MataPage : Page2
         mod (614, 400, 256, 216, pk ("CANTIDADES", "AMOUNTS")); lab (pk ("TRAPEZOIDE A", "TRAPEZOID TO"), 742, 428, 11); K ("env_vca", 690, 438, 46, "VCA", "TRAP. A VCA"); K ("env_filter", 794, 438, 46, "FILTRO", pk ("TRAP. A FILTRO", "TRAP. TO FILTER"));
         lab (pk ("MATRIZ A", "MATRIX TO"), 742, 520, 11); K ("depth_pitch", 662, 530, 42, "TONO", pk ("MATRIZ A TONO", "MATRIX TO PITCH")); K ("depth_filter", 742, 530, 42, "CORTE", pk ("MATRIZ A CORTE", "MATRIX TO CUTOFF")); K ("depth_vca", 822, 530, 42, "VCA", pk ("MATRIZ A VCA", "MATRIX TO VCA"));
         mod (882, 136, 382, 480, pk ("MATRIZ DE PINES", "PIN MATRIX")); for (int r = 0; r < 8; ++r) for (int k = 0; k < 7; ++k) extras.add (dsp::VCS3Engine::pinId (r, k)); extras.add ("vcs3_joy_x"); extras.add ("vcs3_joy_y");
-        put (std::make_unique<PinMatrix2> (ctx), { 896, 150, 356, 338 });
+        pins = &put (std::make_unique<PinMatrix2> (ctx), { 896, 150, 356, 338 });
         put (std::make_unique<Joy2> (ctx, acc), { 1061, 496, 106, 106 });
         texts.push_back ({ "JOYSTICK", { 940, 520, 108, 20 }, 14, col::cream, Justification::centredRight }); texts.push_back ({ pk ("CONECTALO CON LOS PINES", "PATCH IT WITH THE PINS"), { 890, 542, 158, 16 }, 11, col::soft, Justification::centredRight });
     }

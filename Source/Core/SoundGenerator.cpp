@@ -238,7 +238,7 @@ Snapshot SoundGenerator::generate (uint32 seed, const Settings& set, const Audio
         else randomizeEngine (er, s, state, String (engines()[(size_t) e].id) + "_");
     }
 
-    return withoutLocked (std::move (s), set.locks);
+    return onlyGroups (withoutLocked (std::move (s), set.locks), set.only);
 }
 
 Snapshot SoundGenerator::mutate (const AudioProcessorValueTreeState& state, uint32 seed, const Settings& set)
@@ -281,7 +281,7 @@ Snapshot SoundGenerator::mutate (const AudioProcessorValueTreeState& state, uint
         }
     }
 
-    return withoutLocked (std::move (s), set.locks);
+    return onlyGroups (withoutLocked (std::move (s), set.locks), set.only);
 }
 
 void SoundGenerator::apply (AudioProcessorValueTreeState& state, const Snapshot& snapshot)
@@ -309,19 +309,51 @@ void SoundGenerator::apply (AudioProcessorValueTreeState& state, const Snapshot&
         if (auto* m = ModMatrix::forState (state)) m->fromString (mods.joinIntoString (";"));
 }
 
+String SoundGenerator::groupOf (const String& id)
+{
+    String n;
+    for (int e = 0; e < numEngines && n.isEmpty(); ++e)
+    {
+        const String pre = String (engines()[(size_t) e].id) + "_";
+        if (id.startsWith (pre)) n = id.substring (pre.length());
+    }
+    if (n.isEmpty() || n == "on" || n == "level") return {};           // la mezcla no es de ningun grupo
+    auto has = [&] (std::initializer_list<const char*> l) { for (auto* t : l) if (n.contains (t)) return true; return false; };
+    auto is  = [&] (std::initializer_list<const char*> l) { for (auto* t : l) if (n == t) return true; return false; };
+    const bool cable = n.length() > 3 && n[0] == 'c' && n[1] >= '1' && n[1] <= '4' && n[2] == '_';
+    if (cable || n.startsWith ("lfo_") || n.startsWith ("pm_") || n.startsWith ("at_") || n.startsWith ("pin_") || n.startsWith ("depth_")
+        || n.startsWith ("joy_") || is ({ "sh_rate", "pwm_src", "vco3_lfrate", "ribbon" })) return "mod";
+    if (has ({ "attack", "decay", "sustain", "release" }) || n.startsWith ("env_") && n != "env_amt" && n != "env_filter" || n == "vca_mode") return "env";
+    if (has ({ "cutoff", "emphasis", "contour", "fenv", "hpf", "lpf" }) || n == "res" || n.endsWith ("_res")
+        || is ({ "kbd", "slope", "env_amt", "env_filter", "filter_mode", "vel_filter", "drive" })) return "filter";
+    return "osc";
+}
+
+bool SoundGenerator::isLocked (const String& id, const std::set<String>& locks)
+{
+    if (locks.empty()) return false;
+    if (locks.count ("p:" + id) > 0) return true;
+    if (id == ids::character) return locks.count ("character") > 0;
+    if (id.startsWith ("macro_")) return locks.count ("macros") > 0;
+    const auto g = groupOf (id);
+    if (g.isNotEmpty() && locks.count ("g:" + g) > 0) return true;
+    for (int e = 0; e < numEngines; ++e)
+        if (id.startsWith (String (engines()[(size_t) e].id) + "_"))
+            return locks.count (engines()[(size_t) e].id) > 0;
+    return false;
+}
+
+Snapshot SoundGenerator::onlyGroups (Snapshot s, const std::set<String>& groups)
+{
+    if (! groups.empty())
+        s.erase (std::remove_if (s.begin(), s.end(), [&] (const auto& kv) { return groups.count (groupOf (kv.first)) == 0; }), s.end());
+    return s;
+}
+
 Snapshot SoundGenerator::withoutLocked (Snapshot s, const std::set<String>& locks)
 {
     if (locks.empty()) return s;
-    auto isLocked = [&] (const String& id)
-    {
-        if (id == ids::character) return locks.count ("character") > 0;
-        if (id.startsWith ("macro_")) return locks.count ("macros") > 0;
-        for (int e = 0; e < numEngines; ++e)
-            if (id.startsWith (String (engines()[(size_t) e].id) + "_"))
-                return locks.count (engines()[(size_t) e].id) > 0;
-        return false;
-    };
-    s.erase (std::remove_if (s.begin(), s.end(), [&] (const auto& kv) { return isLocked (kv.first); }), s.end());
+    s.erase (std::remove_if (s.begin(), s.end(), [&] (const auto& kv) { return isLocked (kv.first, locks); }), s.end());
     return s;
 }
 

@@ -42,6 +42,7 @@ namespace ids
     inline const juce::Identifier genStyle       { "genStyle" };
     inline const juce::Identifier mutateAmount   { "mutateAmount" };
     inline const juce::Identifier locks          { "locks" };
+    inline const juce::Identifier genOnly        { "genOnly" };       // V2: grupos que cambian al generar
     inline const juce::Identifier animOn         { "animOn" };
     inline const juce::Identifier sfxOn          { "sfxOn" };
 }

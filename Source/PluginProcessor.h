@@ -7,6 +7,8 @@
 #include "DSP/SynthCore.h"
 #include "Core/Modulation.h"
 #include "Core/License.h"
+#include "Core/Timeline.h"
+#include "Core/SoundProbe.h"
 #include <atomic>
 
 class FlipperProcessor : public juce::AudioProcessor
@@ -75,6 +77,13 @@ public:
     std::unique_ptr<flipper::ModMatrix> mod;   // se crea antes que los motores (ellos leen sus valores modulados)
     flipper::PinballSfx sfx;
     flipper::History history;
+    flipper::Timeline timeline;                      // historial visual de LAB (V2)
+
+    /** V2: escuchar un sonido ya renderizado (preset sin cargarlo). Hilo de mensajes. */
+    void playPreview (std::shared_ptr<const juce::AudioBuffer<float>>);
+    void stopPreview() noexcept { previewStop.store (true); }
+    bool isPreviewPlaying() const noexcept { return previewOn.load(); }
+    const flipper::Snapshot& otherABSlot() const noexcept { return abSlots[(size_t) (1 - abSlot)]; }
 
     /** Licencia / prueba de 7 dias (sin serial y con la prueba terminada, no suena). */
     juce::SharedResourcePointer<flipper::license::State> license;
@@ -95,6 +104,12 @@ private:
     std::array<bool, 128> noteDown {};
     int noteCount = 0;
     std::atomic<int> heldNotes { 0 };
+
+    void renderPreview (juce::AudioBuffer<float>&) noexcept;
+    std::shared_ptr<const juce::AudioBuffer<float>> previewBuf;
+    juce::SpinLock previewLock;                      // el audio solo intenta tomarlo: nunca espera
+    int previewPos = 0, previewFade = 0;
+    std::atomic<bool> previewOn { false }, previewStop { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FlipperProcessor)
 };

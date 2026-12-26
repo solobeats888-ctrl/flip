@@ -9,7 +9,7 @@ int main (int argc, char** argv)
     const juce::String out = argc > 1 ? argv[1] : "v2.png", st = argc > 3 ? argv[3] : "design"; const int pc = argc > 2 ? atoi (argv[2]) : 100;
     auto pr = std::make_unique<FlipperProcessor>(); auto& p = *pr;
     auto set = [&] (const char* id, float real) { auto* q = p.state.getParameter (id); q->setValueNotifyingHost (q->convertTo0to1 (real)); };
-    p.state.state.setProperty (ids::uiMode, st.startsWith ("play") ? 0 : 1, nullptr);
+    p.state.state.setProperty (ids::uiMode, st.startsWith ("play") ? 0 : (st.startsWith ("lab") ? 2 : 1), nullptr);
     if (st != "init")
     {
         set ("prophet5_on", 1); set ("minimoog_osc2_wave", 5); set ("minimoog_level", 0.72f); set ("mod_a", 0.7f); set ("mod_b", 0.6f); set ("mod_c", 0.35f); set ("lfo2_sync", 3);
@@ -30,6 +30,21 @@ int main (int argc, char** argv)
         juce::AudioBuffer<float> a (2, 512); juce::MidiBuffer on; for (int n : { 48, 55, 60 }) on.addEvent (juce::MidiMessage::noteOn (1, n, (juce::uint8) 100), 0); p.processBlock (a, on); on.clear(); for (int i = 0; i < 20; ++i) p.processBlock (a, on); ed.play->tickForTest();
         if (st == "playanim") { auto& an = ed.play->animations(); an.useManualClock (true); double t = juce::Time::getMillisecondCounterHiRes(); an.advance (t); an.trigger (0); an.trigger (7); for (int i = 0; i < 70; ++i) an.advance (t += 16); }
     }
+    if (st.startsWith ("lab"))
+    {
+        auto& L = *ed.lab; auto click = [&] (const char* n) { for (int i = 0; i < L.rows(); ++i) { juce::ignoreUnused (n); } }; juce::ignoreUnused (click);
+        L.setSearch ("kroko y"); L.clickRow (0, 100); L.setSearch (""); L.saveSnap (0); set ("minimoog_cutoff", 2600); ed.ctx.syncTimeline(); L.refresh(); L.saveSnap (1);
+        ed.ctx.act ('M', i18n::tr ("MUTAR"), [&] { p.mutateSound(); }, [] { return juce::String ("35%"); }); ed.ctx.act ('B', "B", [&] { p.switchAB (1); }, [] { return juce::String ("Comparar"); }); L.setSearch ("kroko y"); L.clickRow (0, 100); L.setSearch ("");
+        ed.ctx.setLock ("minimoog", true); ed.ctx.setLock ("macros", true); ed.ctx.setLock ("g:filter", true); L.refresh();
+        if (st == "labfilter") { L.setCategory (5); L.toggleFace (0); L.toggleFace (6); } if (st == "labsave") L.showSave (true);
+        if (st == "lablesson") { L.teacher.setQuery ("bajo 808"); L.teacher.pick (0); ed.lesson.go (1); ed.lesson.go (1); }
+        L.waitForTest();
+    }
+    if (st.startsWith ("coach"))
+    {   // coach:<receta>:<paso>
+        auto a = juce::StringArray::fromTokens (st, ":", ""); ed.setMode (UiMode::lab); ed.lesson.start (*teach::find (a[1]), {}); for (int i = 0; i < a[2].getIntValue(); ++i) { ed.lesson.go (1); ed.goToStep(); }
+    }
+    if (st == "lock") { ed.ctx.setLock ("g:filter", true); ed.ctx.setLock ("p:minimoog_osc2_detune", true); }
     if (st == "drag") ed.design->dragTo (0, { 60, 675 }, { 313, 534 }, false);
     if (st == "test")
     {
@@ -54,16 +69,55 @@ int main (int argc, char** argv)
             juce::MidiBuffer nn; nn.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0); juce::AudioBuffer<float> aa (2, 512); p.processBlock (aa, nn); nn.clear(); for (int i = 0; i < 20; ++i) p.processBlock (aa, nn);
             ok ("vumetro: suena solo PROFETA", p.engineMeter (1) > 0.01f && p.engineMeter (0) < 1e-4f && p.engineMeter (8) == 0.0f);
         }
+        {   // ==== LAB
+            auto cap = [&] { return SoundGenerator::capture (p.state); }; auto same = [] (const Snapshot& a, const Snapshot& c) { return SoundGenerator::equal (a, c); }; auto& L = *ed.lab;
+            auto diff = [&] (const Snapshot& a, const Snapshot& c, std::function<bool (const juce::String&)> bad) { for (size_t i = 0; i < juce::jmin (a.size(), c.size()); ++i) if (a[i].first == c[i].first && std::abs (a[i].second - c[i].second) > 1e-5f && bad (a[i].first)) { std::printf ("   cambio %s\n", a[i].first.toRawUTF8()); return false; } return true; };
+            ed.setMode (UiMode::lab); int nf = 0; for (auto& x : p.presets.all()) nf += x.factory; ok ("lista completa", L.rows() == (int) p.presets.all().size() && nf == 40);
+            L.setSearch ("kroko"); const int k = L.rows(); ok ("buscador", k > 0 && k < 40); L.setSearch (""); L.setCategory (2); const int fm = L.rows(); ok ("categoria FM", fm > 0 && fm < 20); L.setCategory (0); L.toggleFace (6); ok ("filtro por personaje", L.rows() > 0 && L.rows() < 40); L.toggleFace (6);
+            auto s0 = cap(); L.clickRow (3, 10); L.waitForTest(); ok ("escuchar un preset no toca tu sonido", same (s0, cap()) && p.isPreviewPlaying());
+            { juce::AudioBuffer<float> a (2, 512); juce::MidiBuffer mm; float pk = 0; for (int i = 0; i < 40; ++i) { p.processBlock (a, mm); pk = juce::jmax (pk, a.getMagnitude (0, 512)); } ok ("la escucha suena de verdad", pk > 0.01f); L.clickRow (3, 10); for (int i = 0; i < 40; ++i) p.processBlock (a, mm); ok ("se puede parar", ! p.isPreviewPlaying()); }
+            L.clickRow (3, 100); ok ("click carga el preset", ! same (s0, cap()) && p.state.state.getProperty ("presetName") == p.presets.all()[3].name); p.undo(); ok ("deshacer vuelve", same (s0, cap()));
+            L.waitForTest(); ok ("SOUND DNA medido", L.measured());
+            p.setGeneratorMode (SoundGenerator::Mode::hybrid); s0 = cap(); p.generateSound (4242); auto g1 = cap(); SoundGenerator::apply (p.state, s0); p.generateSound (4242); ok ("misma semilla = mismo sonido", same (g1, cap()));
+            for (auto* g : { "osc", "filter", "env", "mod" }) { SoundGenerator::apply (p.state, s0); ed.ctx.setLock (juce::String ("g:") + g, true); p.generateSound (777); p.mutateSound(); ok ((juce::String ("bloqueo de grupo ") + g).toRawUTF8(), diff (s0, cap(), [g] (const juce::String& id) { return SoundGenerator::groupOf (id) == g; }) && ! same (s0, cap())); ed.ctx.setLock (juce::String ("g:") + g, false); }
+            SoundGenerator::apply (p.state, s0); ed.ctx.setLock ("p:minimoog_cutoff", true); p.generateSound (778); ok ("bloqueo de una perilla", diff (s0, cap(), [] (const juce::String& id) { return id == "minimoog_cutoff"; }) && find ("minimoog_cutoff")->locked); ed.ctx.setLock ("p:minimoog_cutoff", false);
+            SoundGenerator::apply (p.state, s0); p.state.state.setProperty (ids::genOnly, "filter", nullptr); p.generateSound (779); ok ("cambiar solo el filtro", diff (s0, cap(), [] (const juce::String& id) { return SoundGenerator::groupOf (id) != "filter"; }) && ! same (s0, cap())); p.state.state.setProperty (ids::genOnly, "", nullptr);
+            L.saveSnap (0); auto s1 = cap(); p.generateSound (55); L.loadSnap (0); bool near = true; { auto c = cap(); for (size_t i = 0; i < c.size(); ++i) near &= std::abs (c[i].second - s1[i].second) < 1e-4f; } ok ("snapshot vuelve al sonido", near);
+            juce::MemoryBlock mb2; p.getStateInformation (mb2); FlipperProcessor q2; q2.setStateInformation (mb2.getData(), (int) mb2.getSize()); ok ("snapshot se guarda con el proyecto", q2.state.state.getProperty ("snapshot0").toString().length() > 1000);
+            { const int n0 = (int) p.timeline.all().size(); set ("minimoog_cutoff", 777); ed.ctx.syncTimeline(); const auto t1 = p.timeline.all().back(); set ("minimoog_cutoff", 888); ed.ctx.syncTimeline(); ok ("historial: ediciones seguidas = un punto", (int) p.timeline.all().size() == n0 + 1 && t1.kind == 'E' && t1.sub.isNotEmpty()); }
+            int bad = 0, tot = 0; for (auto& l : teach::lessons())        // cada paso de cada receta tiene que encontrar su control en la V2
+            {
+                ed.setMode (UiMode::lab); ed.lesson.start (l, {}); while (ed.lesson.active() && ed.lesson.index() < ed.lesson.count() - 1)
+                { ed.lesson.go (1); ed.goToStep(); ++tot; const auto h = ed.coach->hole(), c = ed.coach->cardArea(); if (ed.lesson.step().target.isNotEmpty() && (h.isEmpty() || h.expanded (4).intersects (c))) { std::printf ("   %s paso %d: %s %s\n", l.id, ed.lesson.index(), ed.lesson.step().target.toRawUTF8(), h.isEmpty() ? "sin control" : "tapado"); ++bad; } ed.lesson.showMe(); if (! ed.lesson.satisfied() && juce::String (ed.lesson.step().conds[0].param) != "@note") { std::printf ("   %s no se cumple\n", l.id); ++bad; } }
+                ed.lesson.stop();
+            }
+            std::printf ("   %d pasos revisados\n", tot); ok ("MAESTRO: todos los pasos encuentran su control", bad == 0);
+        }
+        for (int i = 0; i < 6; ++i) { auto e2 = std::make_unique<FlipperEditorV2> (p); e2->setMode (UiMode::lab); e2->lab->clickRow (i, 10); juce::Thread::sleep (i * 6); } ok ("cerrar la ventana mientras mide o escucha", true);
         ed.selectEngine (0);
         int missing = 0; for (auto* q2 : p.getParameters()) { auto id = dynamic_cast<juce::RangedAudioParameter*> (q2)->getParameterID(); if (id.startsWith ("minimoog_") && id != "minimoog_on" && find (id.toRawUTF8()) == nullptr) { std::printf ("falta %s\n", id.toRawUTF8()); ++missing; } } ok ("KROKO tiene todos sus controles", missing == 0);
         auto* k = find ("minimoog_cutoff"); ok ("Link to controller", ed.getControlParameterIndex (*k) >= 0 && ((juce::RangedAudioParameter*) p.getParameters()[ed.getControlParameterIndex (*k)])->getParameterID() == "minimoog_cutoff");
         return 0;
+    }
+    if (st == "dna")
+    {   // medidas de los presets de fabrica y prueba de la sonda
+        p.presets.rescan(); SoundProbe pr2; const auto base = SoundGenerator::capture (p.state); juce::MidiMessageSequence q; q.addEvent (juce::MidiMessage::noteOn (1, 48, (juce::uint8) 100), 0.0); q.addEvent (juce::MidiMessage::noteOff (1, 48), 1.5);
+        auto t0 = std::chrono::steady_clock::now(); juce::AudioBuffer<float> a1 (2, 101430), a2 (2, 101430); pr2.renderNow (base, a1, 44100, q); std::printf ("primera vez %.0f ms\n", std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now() - t0).count());
+        for (auto& x : p.presets.all()) { t0 = std::chrono::steady_clock::now(); pr2.renderNow (SoundProbe::merge (base, x.values), a1, 44100, q); auto d = SoundProbe::analyse (a1, 44100, 1.5); const double ms = std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now() - t0).count(); std::printf ("%-28s bri %3.0f cue %3.0f mov %3.0f tex %3.0f esp %3.0f %s %4.0f ms\n", x.name.toRawUTF8(), d.v[0] * 100, d.v[1] * 100, d.v[2] * 100, d.v[3] * 100, d.v[4] * 100, d.silent ? "MUDO" : "", ms); }
+        // la sonda suena igual que cargar el preset de verdad
+        const auto& pv = p.presets.all()[3].values; SoundProbe pr3; pr3.renderNow (SoundProbe::merge (base, pv), a1, 48000, q); FlipperProcessor real; SoundGenerator::apply (real.state, base); SoundGenerator::apply (real.state, pv); real.prepareToPlay (48000, 256); float df = 0; juce::AudioBuffer<float> b2 (2, 256); for (int i = 0; i + 256 <= 101430; i += 256) { juce::MidiBuffer mm; for (auto* e : q) { int t = juce::roundToInt (e->message.getTimeStamp() * 48000); if (t >= i && t < i + 256) mm.addEvent (e->message, t - i); } real.processBlock (b2, mm); for (int c = 0; c < 2; ++c) for (int k = 0; k < 256; ++k) df = juce::jmax (df, std::abs (b2.getSample (c, k) - a1.getSample (c, i + k))); } std::printf ("diferencia sonda / real: %g\n", df); return 0;
     }
     if (st == "hash")
     {   // huella del audio de los 9 motores, para comparar versiones
         FlipperProcessor q; q.prepareToPlay (48000, 512); for (int e = 0; e < numEngines; ++e) q.state.getParameter (ids::engineOn (e))->setValueNotifyingHost (1.0f);
         juce::uint64 h = 1469598103934665603ull; juce::AudioBuffer<float> a (2, 512); juce::MidiBuffer on; for (int i = 0; i < 300; ++i) { on.clear(); if (i % 60 == 0) on.addEvent (juce::MidiMessage::noteOn (1, 40 + i / 10, (juce::uint8) 100), 0); q.processBlock (a, on); for (int c = 0; c < 2; ++c) for (int k = 0; k < 512; ++k) { juce::uint32 v; std::memcpy (&v, a.getReadPointer (c) + k, 4); h = (h ^ v) * 1099511628211ull; } }
         std::printf ("%llx\n", (unsigned long long) h); return 0;
+    }
+    if (st == "cpulab")
+    {
+        juce::Image im (juce::Image::ARGB, ed.getWidth(), ed.getHeight(), true); ed.setMode (UiMode::lab); ed.lab->waitForTest();
+        auto t = [&] (const char* n, juce::Rectangle<int> c) { auto one = [&] { juce::Graphics g (im); g.reduceClipRegion (c); ed.paintEntireComponent (g, true); }; one(); auto t0 = std::chrono::steady_clock::now(); for (int i = 0; i < 30; ++i) one(); std::printf ("%-24s %6.2f ms\n", n, std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now() - t0).count() / 30); };
+        t ("LAB entera", { 0, 0, 1280, 800 }); t ("lista", { 32, 251, 450, 390 }); t ("SOUND DNA", { 921, 253, 342, 194 }); auto t0 = std::chrono::steady_clock::now(); for (int i = 0; i < 1000; ++i) ed.lab->tickForTest(); std::printf ("reloj en reposo          %6.4f ms\n", std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now() - t0).count() / 1000); t0 = std::chrono::steady_clock::now(); for (int i = 0; i < 20; ++i) ed.lab->refresh(); std::printf ("refrescar todo           %6.2f ms\n", std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now() - t0).count() / 20); return 0;
     }
     if (st == "cpuplay")
     {
