@@ -40,6 +40,11 @@ int main (int argc, char** argv)
         if (st == "lablesson") { L.teacher.setQuery ("bajo 808"); L.teacher.pick (0); ed.lesson.go (1); ed.lesson.go (1); }
         L.waitForTest();
     }
+    if (st.startsWith ("tour"))
+    {   // tour:<pantalla>:<paso>
+        auto a = juce::StringArray::fromTokens (st, ":", ""); if (a[1].startsWith ("design")) ed.selectEngine (a[1].substring (6).getIntValue()); ed.setMode (a[1] == "play" ? UiMode::play : a[1] == "lab" ? UiMode::lab : UiMode::design); if (a[1] == "lab") ed.lab->waitForTest(); ed.startTour(); ed.tour->go (a[2].getIntValue());
+    }
+    if (st.startsWith ("lic")) { ed.setMode (UiMode::play); license::State::setNowForTests (juce::Time::currentTimeMillis() + (st == "licend" ? 8 : 2) * 86400000LL); p.license->refresh(); ed.refreshDemo(); if (st == "lic") ed.license->open(); if (st == "licbad") { ed.license->open(); ed.license->tryForTest ("a@b.com", "1234"); } }
     if (st.startsWith ("coach"))
     {   // coach:<receta>:<paso>
         auto a = juce::StringArray::fromTokens (st, ":", ""); ed.setMode (UiMode::lab); ed.lesson.start (*teach::find (a[1]), {}); for (int i = 0; i < a[2].getIntValue(); ++i) { ed.lesson.go (1); ed.goToStep(); }
@@ -94,6 +99,19 @@ int main (int argc, char** argv)
             std::printf ("   %d pasos revisados\n", tot); ok ("MAESTRO: todos los pasos encuentran su control", bad == 0);
         }
         for (int i = 0; i < 6; ++i) { auto e2 = std::make_unique<FlipperEditorV2> (p); e2->setMode (UiMode::lab); e2->lab->clickRow (i, 10); juce::Thread::sleep (i * 6); } ok ("cerrar la ventana mientras mide o escucha", true);
+        {   // recorrido: cada paso ilumina algo y el cartel no lo tapa
+            int bad = 0, tot = 0; for (int sc = 0; sc < 11; ++sc)
+            {
+                if (sc > 1) ed.selectEngine (sc - 2); ed.setMode (sc == 0 ? UiMode::play : sc == 1 ? UiMode::lab : UiMode::design); ed.startTour();
+                for (int i = 0; ed.tour->isVisible(); ed.tour->go (1), ++i, ++tot) { const auto h = ed.tour->hole(), c = ed.tour->cardArea(); const auto o = h.getIntersection (c); if ((h.isEmpty() && ed.tour->step().target.isNotEmpty()) || o.getWidth() * o.getHeight() > 1 || i > 20) { std::printf ("   pantalla %d paso %d %s\n", sc, i, ed.tour->step().target.toRawUTF8()); ++bad; } }
+            }
+            std::printf ("   %d pasos de recorrido\n", tot); ok ("recorrido completo", bad == 0);
+        }
+        {   // prueba y licencia
+            const auto now = juce::Time::currentTimeMillis(); auto at = [&] (double d) { license::State::setNowForTests (now + (juce::int64) (d * 86400000.0)); p.license->refresh(); ed.refreshDemo(); };
+            at (0); ok ("en prueba: cartelito y se puede cerrar", ed.demo.isVisible() && ! ed.license->isVisible()); ed.license->open(); ok ("SEGUIR PROBANDO esta", ed.license->canKeepTrying()); ed.license->tryForTest ("a@b.com", "1234"); ok ("serial falso no activa", ! p.license->isActive() && ed.license->text().isNotEmpty()); ed.license->close(); ok ("se cierra durante la prueba", ! ed.license->isVisible());
+            at (8); ok ("prueba terminada: se abre sola", ed.license->isVisible() && ! ed.license->canKeepTrying()); ed.license->close(); ok ("terminada no se puede cerrar", ed.license->isVisible()); at (0);
+        }
         ed.selectEngine (0);
         int missing = 0; for (auto* q2 : p.getParameters()) { auto id = dynamic_cast<juce::RangedAudioParameter*> (q2)->getParameterID(); if (id.startsWith ("minimoog_") && id != "minimoog_on" && find (id.toRawUTF8()) == nullptr) { std::printf ("falta %s\n", id.toRawUTF8()); ++missing; } } ok ("KROKO tiene todos sus controles", missing == 0);
         auto* k = find ("minimoog_cutoff"); ok ("Link to controller", ed.getControlParameterIndex (*k) >= 0 && ((juce::RangedAudioParameter*) p.getParameters()[ed.getControlParameterIndex (*k)])->getParameterID() == "minimoog_cutoff");

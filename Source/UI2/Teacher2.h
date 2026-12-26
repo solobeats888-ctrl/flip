@@ -71,4 +71,9 @@ private:
 };
 /** Burbuja crema con texto: devuelve el alto que ocupa. */
 float bubbleText (juce::Graphics*, juce::Rectangle<float>, const juce::String& head, const juce::String& title, const juce::String& body, float px, int maxLines = 99);
+void bubble (juce::Graphics&, juce::Rectangle<float>, juce::Point<float> tip);
+void portrait (juce::Graphics&, juce::Rectangle<float>, int engine);
+void progress (juce::Graphics&, juce::Rectangle<float>, float);
+juce::Rectangle<float> placeCard (juce::Rectangle<float> spot, float w, float h);      // al lado de la zona, sin taparla
+void spotlight (juce::Graphics&, juce::Rectangle<float> spot, juce::Rectangle<float> card, float top);
 }

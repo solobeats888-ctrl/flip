@@ -71,19 +71,34 @@ float bubbleText (Graphics* g, Rectangle<float> r, const String& head, const Str
     if (g) t.draw (*g, { r.getX(), y, r.getWidth(), t.getHeight() + 4 });
     return y + t.getHeight() - r.getY();
 }
-static void bubble (Graphics& g, Rectangle<float> r, Point<float> tip)
+void bubble (Graphics& g, Rectangle<float> r, Point<float> tip)
 {
     Path p; p.addRoundedRectangle (r, 9); if (! tip.isOrigin()) { Path t; t.addTriangle (r.getX() + 1, tip.y - 8, r.getX() + 1, tip.y + 8, tip.x, tip.y); p.addPath (t); }
     g.setColour (Colours::black.withAlpha (0.6f)); g.fillPath (p, AffineTransform::translation (0, 3)); g.setColour (col::cream); g.fillPath (p);
 }
-static void portrait (Graphics& g, Rectangle<float> r, int e)
+void portrait (Graphics& g, Rectangle<float> r, int e)
 {
     g.setColour (Colours::black); g.fillRoundedRectangle (r.expanded (4), 10); g.setColour (Colour (0xffa87a2e)); g.fillRoundedRectangle (r.expanded (3), 9); g.setColour (Colours::black); g.fillRoundedRectangle (r.expanded (1.5f), 8);
     Graphics::ScopedSaveState s (g); Path c; c.addRoundedRectangle (r, 7); g.reduceClipRegion (c);
     auto src = theme::image (engines()[(size_t) e].portrait); const float ar = r.getWidth() / r.getHeight(); const int w = jmin (src.getWidth(), roundToInt ((float) src.getHeight() * ar)), h = jmin (src.getHeight(), roundToInt ((float) w / ar));
     g.drawImage (shrink (src.getClippedImage ({ (src.getWidth() - w) / 2, 0, w, h }), realPx (g, r.getWidth()), realPx (g, r.getHeight())), r);
 }
-static void progress (Graphics& g, Rectangle<float> r, float v) { g.setColour (Colours::black); g.fillRoundedRectangle (r, 3); g.setColour (col::mustard); g.fillRoundedRectangle (r.withWidth (jmax (6.0f, r.getWidth() * v)), 3); }
+void progress (Graphics& g, Rectangle<float> r, float v) { g.setColour (Colours::black); g.fillRoundedRectangle (r, 3); g.setColour (col::mustard); g.fillRoundedRectangle (r.withWidth (jmax (6.0f, r.getWidth() * v)), 3); }
+
+Rectangle<float> placeCard (Rectangle<float> spot, float W, float H)
+{
+    const Rectangle<float> all (22, 72, 1236, 710); const auto s = spot.expanded (18); auto best = Rectangle<float> (W, H).withCentre (all.getCentre()); float cost = 1.0e9f;
+    if (! spot.isEmpty())
+        for (auto p : { Point<float> (s.getRight(), spot.getCentreY() - H / 2), { s.getX() - W, spot.getCentreY() - H / 2 }, { spot.getCentreX() - W / 2, s.getBottom() }, { spot.getCentreX() - W / 2, s.getY() - H } })
+        { const auto r = Rectangle<float> (p.x, p.y, W, H).constrainedWithin (all); const auto o = r.getIntersection (s); const float k = o.getWidth() * o.getHeight() * 10 + r.getCentre().getDistanceFrom (spot.getCentre()); if (k < cost) { cost = k; best = r; } }
+    return best.toNearestInt().toFloat();
+}
+void spotlight (Graphics& g, Rectangle<float> spot, Rectangle<float> card, float top)
+{
+    Path sh; sh.addRectangle (0, top, 1280, 800 - top); if (! spot.isEmpty()) sh.addRoundedRectangle (spot.expanded (6), 10); sh.setUsingNonZeroWinding (false); g.setColour (Colours::black.withAlpha (0.62f)); g.fillPath (sh);
+    if (! spot.isEmpty()) { for (int i = 3; i > 0; --i) { g.setColour (col::mustardHi.withAlpha (0.13f)); g.drawRoundedRectangle (spot.expanded (6.0f + (float) i * 2.5f), 11, 5); } g.setColour (col::mustardHi); g.drawRoundedRectangle (spot.expanded (6), 10, 2.5f); }
+    g.setColour (Colours::black.withAlpha (0.7f)); g.fillRoundedRectangle (card.translated (0, 5).expanded (2), 12); g.setGradientFill (ColourGradient::vertical (Colour (0xff241810), card.getY(), Colour (0xff100a07), card.getBottom())); g.fillRoundedRectangle (card, 10); g.setColour (Colour (0xffa87a2e)); g.drawRoundedRectangle (card.reduced (1), 9, 2);
+}
 
 //============================================================================== panel de LAB (344 x 188)
 TeacherPanel::TeacherPanel (Context& c, LessonRun& r) : ctx (c), run (r), prev (pk ("ATRÁS", "BACK"), Btn::Look::small), go ("", Btn::Look::small), quit (pk ("SALIR", "EXIT"), Btn::Look::small)
@@ -148,11 +163,7 @@ void Coach::refresh()
     if (! run.active()) { setVisible (false); return; }
     spot = locate ? locate().toFloat() : Rectangle<float>(); wasOk = false; okAtEntry = ! run.step().conds.empty() && run.satisfied(); line = run.status (ok);
     const float W = 400, bw = W - 116, th = bubbleText (nullptr, { 0, 0, bw - 24, 0 }, "x", run.step().title, run.step().text, 14.5f), H = jmax (th + 24, 110.0f) + (run.step().conds.empty() ? 62.0f : 88.0f);
-    const Rectangle<float> all (22, 72, 1236, 710); const auto s = spot.expanded (18); Rectangle<float> best = Rectangle<float> (W, H).withCentre (all.getCentre()); float cost = 1.0e9f;
-    if (! spot.isEmpty())
-        for (auto p : { Point<float> (s.getRight(), spot.getCentreY() - H / 2), { s.getX() - W, spot.getCentreY() - H / 2 }, { spot.getCentreX() - W / 2, s.getBottom() }, { spot.getCentreX() - W / 2, s.getY() - H } })
-        { const auto r = Rectangle<float> (p.x, p.y, W, H).constrainedWithin (all); const auto o = r.getIntersection (s); const float k = o.getWidth() * o.getHeight() * 10 + r.getCentre().getDistanceFrom (spot.getCentre()); if (k < cost) { cost = k; best = r; } }
-    card = best.toNearestInt().toFloat(); const int x = (int) card.getX() + 14, y = (int) card.getBottom() - 46; const bool c = ! run.step().conds.empty();
+    card = placeCard (spot, W, H); const int x = (int) card.getX() + 14, y = (int) card.getBottom() - 46; const bool c = ! run.step().conds.empty();
     prev.setBounds (x, y, 78, 34); prev.setEnabled (run.index() > 1); quit.setBounds (x + 84, y, 62, 34); show.setBounds (x + 152, y, 100, 34); show.setVisible (c); next.setBounds ((int) card.getRight() - 130, y, 116, 34);
     next.setButtonText (run.index() == run.count() - 1 ? pk ("TERMINAR", "FINISH") : pk ("SIGUIENTE", "NEXT")); repaint();
 }
@@ -160,9 +171,7 @@ bool Coach::hitTest (int x, int y) { return y > 60 && ! (! spot.isEmpty() && ! c
 void Coach::paint (Graphics& g)
 {
     if (! run.active()) return;
-    Path sh; sh.addRectangle (0, 61, 1280, 739); if (! spot.isEmpty()) sh.addRoundedRectangle (spot.expanded (6), 10); sh.setUsingNonZeroWinding (false); g.setColour (Colours::black.withAlpha (0.62f)); g.fillPath (sh);
-    if (! spot.isEmpty()) { for (int i = 3; i > 0; --i) { g.setColour (col::mustardHi.withAlpha (0.13f)); g.drawRoundedRectangle (spot.expanded (6.0f + (float) i * 2.5f), 11, 5); } g.setColour (col::mustardHi); g.drawRoundedRectangle (spot.expanded (6), 10, 2.5f); }
-    g.setColour (Colours::black.withAlpha (0.7f)); g.fillRoundedRectangle (card.translated (0, 5).expanded (2), 12); g.setGradientFill (ColourGradient::vertical (Colour (0xff241810), card.getY(), Colour (0xff100a07), card.getBottom())); g.fillRoundedRectangle (card, 10); g.setColour (Colour (0xffa87a2e)); g.drawRoundedRectangle (card.reduced (1), 9, 2);
+    spotlight (g, spot, card, 61);
     const int e = run.get()->engine; const bool c = ! run.step().conds.empty(); portrait (g, { card.getX() + 16, card.getY() + 16, 72, 92 }, e);
     Rectangle<float> b (card.getX() + 104, card.getY() + 14, card.getWidth() - 116, card.getHeight() - (c ? 88.0f : 62.0f)); bubble (g, b, { b.getX() - 9, b.getY() + 32 });
     bubbleText (&g, b.reduced (12, 9), run.title() + u8 (" · ") + pk ("PASO ", "STEP ") + String (run.index() + 1) + pk (" DE ", " OF ") + String (run.count()), run.step().title, run.step().text, 14.5f);

@@ -129,6 +129,7 @@ set(FLIPPER_SOURCES
     Source/UI2/Play2.cpp
     Source/UI2/Lab2.cpp
     Source/UI2/Teacher2.cpp
+    Source/UI2/Extras2.cpp
     Source/UI2/Editor2.cpp)
 
 # ---------------------------------------------------------------- plugin

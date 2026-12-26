@@ -15,16 +15,16 @@ void FlipperEditorV2::Lcd::paint (Graphics& g)
     g.setColour (Colour (0xff2c3520)); g.drawRoundedRectangle (b.reduced (0.5f), 5, 1);
     g.setColour (Colour (0xff9bb860)); const float cy = b.getCentreY();
     g.fillPath (arrow ({ 15, cy - 6, 11, 12 }, 0));
-    const float w = jmin (textW (name.toUpperCase(), Face::c700, 17, 0.05f) + 4, b.getWidth() - 220);
+    const float w = jmin (textW (name.toUpperCase(), Face::c700, 17, 0.05f) + 4, b.getWidth() - reserved());
     v2::text (g, name.toUpperCase(), { 42, 0, w, b.getHeight() }, Face::c700, 17, Colour (0xffd6f08a), Justification::centredLeft, 0.05f);
     g.setColour (Colour (0xff9bb860)); g.fillPath (arrow ({ 42 + w + 14, cy - 6, 11, 12 }, 1));
     g.setFont (font (Face::c600, 12, 0.06f)); g.setColour (col::scopeText);
-    g.drawFittedText (meta, Rectangle<float> (42 + w + 36, 0, b.getWidth() - 42 - w - 36 - 34, b.getHeight()).toNearestInt(), Justification::centredRight, 1, 0.7f);
+    if (reserved() > 200) g.drawFittedText (meta, Rectangle<float> (42 + w + 36, 0, b.getWidth() - 42 - w - 36 - 34, b.getHeight()).toNearestInt(), Justification::centredRight, 1, 0.7f);
     g.setColour (fav ? col::mustard : Colour (0xff3f4a2a)); g.fillPath (star ({ b.getRight() - 18, cy }, 7.5f));
 }
 void FlipperEditorV2::Lcd::mouseUp (const MouseEvent& e)
 {
-    const float w = jmin (textW (name.toUpperCase(), Face::c700, 17, 0.05f) + 4, (float) getWidth() - 220);
+    const float w = jmin (textW (name.toUpperCase(), Face::c700, 17, 0.05f) + 4, (float) getWidth() - reserved());
     if (! onAction || e.mods.isPopupMenu()) return;
     if (e.position.x < 36) onAction (-1); else if (e.position.x > (float) getWidth() - 34) onAction (0);
     else if (std::abs (e.position.x - (42 + w + 19)) < 14) onAction (1);
@@ -51,11 +51,24 @@ FlipperEditorV2::FlipperEditorV2 (FlipperProcessor& p) : AudioProcessorEditor (p
     // las sesiones viejas guardaron el ancho de la ventana vertical en otra propiedad: aca no se usa
     const int w = jlimit (W * 3 / 4, W * 3 / 2, (int) proc.state.state.getProperty (v2Width, W));
     setSize (w, roundToInt (w * (double) H / W));
+    if (! proc.license->isActive()) startTimer (1000);
+
+   #if ! FLIPPER_SNAPSHOT
+    // igual que antes: sin activar se muestra la prueba; la primera vez, despues arranca el recorrido
+    const bool showLicense = ! proc.license->isActive();
+    if (! i18n::tutorialSeen())
+    {
+        i18n::setTutorialSeen (true);
+        if (showLicense) tourAfterLicense = true;
+        else Timer::callAfterDelay (700, [safe = SafePointer<FlipperEditorV2> (this)] { if (safe) safe->startTour(); });
+    }
+    if (showLicense) license->open();
+   #endif
 }
 
 FlipperEditorV2::~FlipperEditorV2()
 {
-    cancelPendingUpdate(); proc.mod->onRoutesChanged = nullptr;
+    stopTimer(); cancelPendingUpdate(); proc.mod->onRoutesChanged = nullptr;
     for (int e = 0; e < numEngines; ++e) proc.state.removeParameterListener (ids::engineOn (e), this);
     i18n::changes().removeChangeListener (this); root.removeMouseListener (&rightClick);
     if (tips) tips->setLookAndFeel (nullptr);
@@ -64,7 +77,7 @@ FlipperEditorV2::~FlipperEditorV2()
 
 void FlipperEditorV2::build()
 {
-    root.removeAllChildren(); btns.clear(); coach = nullptr; lab = nullptr; play = nullptr; design = nullptr; ctx.learn = 0;
+    root.removeAllChildren(); btns.clear(); tour = nullptr; const bool lic = license != nullptr && license->isVisible(); license = nullptr; coach = nullptr; lab = nullptr; play = nullptr; design = nullptr; ctx.learn = 0;
     fixed.setBounds (0, 0, W, H); root.addAndMakeVisible (fixed);
     auto add = [this] (const String& t, Btn::Look l, Rectangle<int> r, const char* help) { btns.push_back (std::make_unique<Btn> (t, l)); auto* b = btns.back().get(); b->setBounds (r); b->getProperties().set ("help", help); root.addAndMakeVisible (*b); return b; };
     const Rectangle<int> mr[] = { { 221, 15, 90, 29 }, { 317, 15, 97, 29 }, { 420, 15, 73, 29 } };
@@ -83,7 +96,7 @@ void FlipperEditorV2::build()
     auto* re = add ("", Btn::Look::small, { 1101, 13, 34, 37 }, "ui:redo"); re->icon = 1; re->onClick = [this] { proc.redo(); ctx.syncTimeline(); ctx.onSound(); };
     langEs = add ("ES", Btn::Look::small, { 1149, 13, 35, 37 }, "ui:language"); langEn = add ("EN", Btn::Look::small, { 1188, 13, 36, 37 }, "ui:language");
     langEs->onClick = [] { i18n::setLanguage (i18n::Lang::es); }; langEn->onClick = [] { i18n::setLanguage (i18n::Lang::en); };
-    auto* q = add ("?", Btn::Look::small, { 1228, 13, 34, 37 }, "ui:help"); q->px = 18; q->onClick = [this] { scaleMenu(); };
+    auto* q = add ("?", Btn::Look::small, { 1228, 13, 34, 37 }, "ui:help2"); q->px = 18; q->onClick = [this] { scaleMenu(); };
 
     design = std::make_unique<DesignScreen> (ctx); root.addChildComponent (*design);
     design->onStaticChanged = [this] { fixed.invalidate(); };
@@ -99,7 +112,11 @@ void FlipperEditorV2::build()
     coach = std::make_unique<Coach> (ctx, lesson); root.addChildComponent (*coach); coach->locate = [this] { return locateStep(); };
     lesson.onChange = [this] { lab->teacher.refresh(); if (current != UiMode::lab && lesson.active()) goToStep(); else coach->setVisible (false); };
     ctx.onSound = [this] { refreshHeader(); if (current == UiMode::lab) lab->refresh(); };
-    ctx.refreshLocks(); proc.presets.rescan(); setMode (current); refreshHeader();
+    demo.setBounds (818, 13, 122, 34); root.addChildComponent (demo); demo.onClick = [this] { license->open(); };
+    tour = std::make_unique<Tour2> (ctx); root.addChildComponent (*tour); tour->locate = [this] (const String& t) { return locateTour (t); };
+    license = std::make_unique<License2>(); root.addChildComponent (*license);
+    license->onClosed = [this] { refreshDemo(); if (tourAfterLicense) { tourAfterLicense = false; startTour(); } };
+    ctx.refreshLocks(); proc.presets.rescan(); setMode (current); refreshHeader(); refreshDemo(); if (lic) license->open();
 }
 
 void FlipperEditorV2::setMode (UiMode m)
@@ -144,15 +161,46 @@ void FlipperEditorV2::setScalePercent (int pc) { setSize (W * pc / 100, H * pc /
 
 void FlipperEditorV2::scaleMenu()
 {
-    PopupMenu m; m.setLookAndFeel (&lnf); m.addSectionHeader (i18n::pick ("TAMAÑO DE LA VENTANA", "WINDOW SIZE"));
+    PopupMenu m; m.setLookAndFeel (&lnf); m.addItem (3, i18n::pick ("Recorrido de esta pantalla", "Tour of this screen")); m.addSectionHeader (i18n::pick ("TAMAÑO DE LA VENTANA", "WINDOW SIZE"));
     for (int pc : { 100, 125, 150 }) m.addItem (pc, String (pc) + "%  (" + String (W * pc / 100) + " x " + String (H * pc / 100) + ")", true, getWidth() == W * pc / 100);
     m.addSectionHeader (i18n::pick ("TABLERO", "BOARD")); const bool an = proc.state.state.getProperty (ids::animOn, true), sf = proc.state.state.getProperty (ids::sfxOn, false);
     m.addItem (1, i18n::pick ("Animaciones de los personajes", "Character animations"), true, an); m.addItem (2, i18n::pick ("Sonidos del tablero", "Board sounds"), true, sf);
     m.showMenuAsync (PopupMenu::Options().withTargetComponent (btns.back().get()), [safe = SafePointer<FlipperEditorV2> (this), an, sf] (int r)
     {
-        if (! safe || r == 0) return; auto& st = safe->proc.state.state;
+        if (! safe || r == 0) return; if (r == 3) { safe->startTour(); return; } auto& st = safe->proc.state.state;
         if (r == 1) { st.setProperty (ids::animOn, ! an, nullptr); safe->play->animations().setEnabled (! an); } else if (r == 2) { st.setProperty (ids::sfxOn, ! sf, nullptr); safe->proc.sfx.enabled.store (! sf); } else safe->setScalePercent (r);
     });
+}
+
+void FlipperEditorV2::startTour()
+{
+    if (lesson.active()) lesson.stop();
+    if (ctx.learn != 0) ctx.setLearn (0);
+    tour->start (tour2 (current == UiMode::play ? String ("play") : current == UiMode::lab ? String ("lab") : "design" + String (design->getEngine())), design->getEngine());
+    if (tour->isShowing()) tour->grabKeyboardFocus();
+}
+Rectangle<int> FlipperEditorV2::locateTour (const String& t)
+{
+    if (t == "dock") { if (! design->dock.isOpen()) design->dock.setOpen (true); return design->dock.area().toNearestInt(); }
+    const auto kind = t.substring (0, 2); StringArray p; p.addTokens (t.substring (2), ",", "");
+    if (kind == "r:") return { p[0].getIntValue(), p[1].getIntValue(), p[2].getIntValue(), p[3].getIntValue() };
+    Rectangle<int> all;
+    if (kind == "m:" || kind == "c:")
+        for (auto& id : p)
+        {
+            design->page()->reveal (id); auto r = design->page()->controlRect (id); if (r.isEmpty()) return {};
+            if (kind == "m:") r = design->page()->moduleAt (r.getCentre().toFloat()).toNearestInt();
+            all = all.isEmpty() ? r : all.getUnion (r);
+        }
+    return all;
+}
+/** Cartelito de la prueba. Si se termina con el plugin abierto, se tapa hasta activar. */
+void FlipperEditorV2::refreshDemo()
+{
+    demo.update(); const bool on = ! proc.license->isActive(); demo.setVisible (on);
+    const Rectangle<int> r (513, 9, on ? 295 : 427, 41); if (lcd.getBounds() != r) { lcd.setBounds (r); lcd.repaint(); }
+    if (! on) stopTimer();
+    if (! proc.license->canPlay() && ! license->isVisible()) { if (tour->isVisible()) tour->close(); license->open(); }
 }
 
 void FlipperEditorV2::goToStep()
