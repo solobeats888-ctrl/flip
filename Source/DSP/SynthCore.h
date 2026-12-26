@@ -34,6 +34,9 @@ public:
 
     int activeVoiceCount() const noexcept;
 
+    /** Pico real de cada motor en el ultimo bloque, despues de su nivel (solo lectura, para los vumetros). */
+    float meter (int engine) const noexcept { return meterOut[(size_t) engine].load (std::memory_order_relaxed); }
+
 private:
     struct Voice
     {
@@ -69,6 +72,8 @@ private:
     BlockMod mod;
     std::array<float, maxBlock> lfoBuf {}, engineBuf {}, busL {}, busR {};
     std::array<int, numEngines> tail {};
+    std::array<float, numEngines> meterPeak {};
+    std::array<std::atomic<float>, numEngines> meterOut {};
 
     // arpegiador
     std::atomic<float>* arpOnRaw = nullptr, *arpModeRaw = nullptr, *arpRateRaw = nullptr, *arpOctRaw = nullptr, *arpGateRaw = nullptr;

@@ -302,6 +302,7 @@ Knob::Knob (Context& c, const String& pid, KnobStyle s)
       }, nullptr)
 {
     if (auto* ch = dynamic_cast<AudioParameterChoice*> (&param)) steps = ch->choices.size();
+    if (auto* in = dynamic_cast<AudioParameterInt*> (&param)) intSteps = in->getRange().getLength();
     getProperties().set ("help", pid);
     setMouseCursor (MouseCursor::UpDownResizeCursor);
     ctx.knobs.push_back (this);
@@ -316,7 +317,7 @@ bool Knob::canLearn() const { return style.macro < 0 && ctx.proc.mod->canModulat
 
 void Knob::place (float x, float y)
 {
-    const float w = jmax (style.size + padX * 2, 112.0f), h = padTop + style.size + (style.showLabel ? 5.0f + style.labelPx * 1.2f : 0.0f) + 18.0f;
+    const float w = jmax (style.size + padX * 2, 112.0f), h = padTop + style.size + (style.showLabel ? 5.0f + style.labelPx * 1.2f : 0.0f) + style.valuePx + 4.0f;
     setBounds (Rectangle<float> (x - w * 0.5f, y - padTop, w, h).toNearestInt());
 }
 Rectangle<float> Knob::local() const { return { ((float) getWidth() - style.size) * 0.5f, padTop, style.size, style.size }; }
@@ -324,7 +325,7 @@ Rectangle<float> Knob::face() const { return local() + getPosition().toFloat(); 
 Rectangle<float> Knob::valueArea() const
 {
     const float y = padTop + style.size + (style.showLabel ? 5.0f + style.labelPx * 1.2f : 0.0f);
-    return { 0, y, (float) getWidth(), 16 };
+    return { 0, y, (float) getWidth(), style.valuePx + 2.0f };
 }
 
 String Knob::valueText() const { return i18n::tr (param.getCurrentValueAsText()); }
@@ -408,8 +409,8 @@ void Knob::paint (Graphics& g)
 
     if (style.showLabel)
         v2::text (g, style.label, { 0, f.getBottom() + 5, (float) getWidth(), style.labelPx * 1.2f }, Face::c700, style.labelPx, col::cream, Justification::centred, 0.06f);
-    if (style.ring.isEmpty() && ! style.waveRing && editor == nullptr)
-        v2::text (g, valueText(), valueArea(), Face::c700, 14, col::mustardHi, Justification::centred, 0.03f);
+    if (style.ring.isEmpty() && ! style.waveRing && style.showValue && editor == nullptr)
+        v2::text (g, valueText(), valueArea(), Face::c700, style.valuePx, col::mustardHi, Justification::centred, 0.03f);
 
     // insignias: fuente (A..D, 1, 2) a la derecha, macro (M1..M8) a la izquierda
     int nMod = 0, nMac = 0; const ModMatrix::Route* mod = nullptr; const ModMatrix::Route* mac = nullptr;
@@ -470,7 +471,7 @@ void Knob::mouseWheelMove (const MouseEvent&, const MouseWheelDetails& w)
 {
     const float d = (w.isReversed ? -w.deltaY : w.deltaY);
     if (std::abs (d) < 0.001f) return;
-    setNorm (v + (steps > 1 ? (d > 0 ? 1.0f : -1.0f) / (float) (steps - 1) : jlimit (-0.05f, 0.05f, d * 0.1f)), false);
+    setNorm (v + (steps > 1 ? (d > 0 ? 1.0f : -1.0f) / (float) (steps - 1) : (intSteps > 0 ? (d > 0 ? 1.0f : -1.0f) / (float) intSteps : jlimit (-0.05f, 0.05f, d * 0.1f))), false);
 }
 
 void Knob::resetValue() { ctx.proc.pushHistory(); setNorm (param.getDefaultValue(), false); }

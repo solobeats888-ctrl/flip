@@ -43,6 +43,13 @@ public:
 
     void paint (juce::Graphics&) override;
 
+    /** Cuadros por segundo con una animacion en marcha y en reposo (V2: 30 y 10). */
+    void setFrameRates (int busy, int idle) { busyHz = busy; idleHz = idle; ensureTimer(); }
+    void visibilityChanged() override { ensureTimer(); }
+
+    /** V2: el tablero queda libre, sin paneles que cuidar. */
+    void setVisibleArea (juce::Rectangle<int> r) { openArea = r; repaint(); }
+
     static constexpr double cooldownMs = 900.0;
 
 private:
@@ -120,6 +127,8 @@ private:
     double now = 0.0, lastAdvance = 0.0, lastIdleSpawn = 0.0;
     int idleEngine = 8;
     bool enabled = true, manualClock = false;
+    int busyHz = 60, idleHz = 20;
+    juce::Rectangle<int> openArea;
     juce::Rectangle<int> lastDirty;
 };
 }

@@ -42,7 +42,8 @@ FlipperEditorV2::FlipperEditorV2 (FlipperProcessor& p) : AudioProcessorEditor (p
     tips = std::make_unique<HelpTooltipWindow> (this); tips->setLookAndFeel (&lnf);
     i18n::changes().addChangeListener (this);
     for (int e = 0; e < numEngines; ++e) proc.state.addParameterListener (ids::engineOn (e), this);
-    proc.mod->onRoutesChanged = [safe = SafePointer<FlipperEditorV2> (this)] { if (safe && safe->design) safe->design->routesChanged(); };
+    proc.mod->onRoutesChanged = [safe = SafePointer<FlipperEditorV2> (this)] { if (safe && safe->design) { safe->design->routesChanged(); safe->play->routesChanged(); } };
+    ctx.onLevels = [this] { if (play) play->engineStates(); };
     ctx.onLearnChanged = [this] { if (ctx.learn != 0 && current != UiMode::design) setMode (UiMode::design); design->learnChanged(); };
 
     setResizable (true, true); setResizeLimits (W * 3 / 4, H * 3 / 4, W * 3 / 2, H * 3 / 2);
@@ -63,7 +64,7 @@ FlipperEditorV2::~FlipperEditorV2()
 
 void FlipperEditorV2::build()
 {
-    root.removeAllChildren(); btns.clear(); design = nullptr; ctx.learn = 0;
+    root.removeAllChildren(); btns.clear(); play = nullptr; design = nullptr; ctx.learn = 0;
     fixed.setBounds (0, 0, W, H); root.addAndMakeVisible (fixed);
     auto add = [this] (const String& t, Btn::Look l, Rectangle<int> r, const char* help) { btns.push_back (std::make_unique<Btn> (t, l)); auto* b = btns.back().get(); b->setBounds (r); b->getProperties().set ("help", help); root.addAndMakeVisible (*b); return b; };
     const Rectangle<int> mr[] = { { 221, 15, 90, 29 }, { 317, 15, 97, 29 }, { 420, 15, 73, 29 } };
@@ -88,6 +89,12 @@ void FlipperEditorV2::build()
     design->onStaticChanged = [this] { fixed.invalidate(); };
     design->onEngine = [this] (int e) { selectEngine (e); }; design->onBack = [this] { setMode (UiMode::play); };
     design->setEngine (jlimit (0, numEngines - 1, (int) proc.state.state.getProperty (ids::selectedEngine, 0)));
+    play = std::make_unique<PlayScreen> (ctx); root.addChildComponent (*play);
+    play->onStaticChanged = [this] { if (current == UiMode::play) fixed.invalidate(); };
+    play->onEngine = [this] (int e) { selectEngine (e); };
+    play->onTeacher = [this] { setMode (UiMode::lab); };
+    play->onSoundChanged = [this] { refreshHeader(); };
+    play->setEngine (design->getEngine());
     proc.presets.rescan(); setMode (current); refreshHeader();
 }
 
@@ -96,10 +103,10 @@ void FlipperEditorV2::setMode (UiMode m)
     current = m; proc.state.state.setProperty (ids::uiMode, (int) m, nullptr);
     if (m != UiMode::design && ctx.learn != 0) ctx.setLearn (0);
     for (int i = 0; i < 3; ++i) mode[i]->setToggleState (i == (int) m, dontSendNotification);
-    design->setVisible (m == UiMode::design); design->dock.updateTimer();
+    design->setVisible (m == UiMode::design); play->setVisible (m == UiMode::play); design->dock.updateTimer();
     fixed.invalidate();
 }
-void FlipperEditorV2::selectEngine (int e) { proc.state.state.setProperty (ids::selectedEngine, e, nullptr); design->setEngine (e); }
+void FlipperEditorV2::selectEngine (int e) { proc.state.state.setProperty (ids::selectedEngine, e, nullptr); design->setEngine (e); play->setEngine (e); }
 
 void FlipperEditorV2::drawFixed (Graphics& g)
 {
@@ -119,7 +126,8 @@ void FlipperEditorV2::drawFixed (Graphics& g)
     Rectangle<float> m (216, 10, 283, 39); g.setColour (Colour (0xff0a0705)); g.fillRoundedRectangle (m, 6); g.setColour (col::line); g.drawRoundedRectangle (m.reduced (0.5f), 6, 1);
     v2::text (g, "A/B", { 952, 14, 24, 32 }, Face::c600, 11, col::dim, Justification::centredLeft, 0.08f);
     if (current == UiMode::design) { design->drawStatic (g); return; }
-    module (g, { 16, 78, 1248, 706 }, current == UiMode::play ? i18n::tr ("JUGAR") : String ("LAB"));
+    if (current == UiMode::play) { play->drawStatic (g); return; }
+    module (g, { 16, 78, 1248, 706 }, "LAB");
     v2::text (g, i18n::pick ("Esta pantalla es un paso siguiente de la V2.", "This screen is a later V2 step."), { 16, 400, 1248, 30 }, Face::s500, 16, col::cream2, Justification::centred, 0);
 }
 
@@ -159,13 +167,14 @@ void FlipperEditorV2::refreshHeader()
     langEs->setToggleState (! i18n::english(), dontSendNotification); langEn->setToggleState (i18n::english(), dontSendNotification);
 }
 
-void FlipperEditorV2::handleAsyncUpdate() { design->engineStates(); refreshHeader(); }
+void FlipperEditorV2::handleAsyncUpdate() { design->engineStates(); play->engineStates(); refreshHeader(); }
 void FlipperEditorV2::changeListenerCallback (ChangeBroadcaster*) { build(); }
 
 String FlipperEditorV2::paramOf (Component* c) const
 {
     for (; c != nullptr && c != this; c = c->getParentComponent())
-    { const auto k = c->getProperties()["help"].toString(); if (k.isNotEmpty()) return paramIndex.count (k) ? k : String(); }
+    { if (auto* hp = dynamic_cast<help::Provider*> (c)) { const auto z = hp->helpKeyAt (c->getMouseXYRelative()); if (paramIndex.count (z)) return z; }
+      const auto k = c->getProperties()["help"].toString(); if (k.isNotEmpty()) return paramIndex.count (k) ? k : String(); }
     return {};
 }
 int FlipperEditorV2::getControlParameterIndex (Component& c) { auto it = paramIndex.find (paramOf (&c)); return it != paramIndex.end() ? it->second : -1; }

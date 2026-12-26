@@ -56,7 +56,7 @@ struct Context
     // MACRO LEARN: 0 apagado, 1 elegir perilla, 2 elegir macro
     int learn = 0;
     juce::String learnParam;
-    std::function<void()> onLearnChanged;
+    std::function<void()> onLearnChanged, onLevels;
     void setLearn (int step, const juce::String& param = {});
     void assignMacro (int macro);
     void knobTapped (Knob&);
@@ -86,7 +86,8 @@ struct KnobStyle
     juce::Colour accent { 0xff8fae3a };
     juce::StringArray ring;        // selector por pasos: textos alrededor
     bool waveRing = false;         // selector por pasos: formas de onda alrededor
-    float labelPx = 12.5f;
+    float labelPx = 12.5f, valuePx = 14.0f;
+    bool showValue = true;
     int macro = -1;                // 0..7: es una macro (destino de MACRO LEARN)
 };
 
@@ -119,7 +120,7 @@ struct Knob : public juce::Component
 
     std::function<void()> onChange;
     const juce::String id;
-    const KnobStyle style;
+    KnobStyle style;
     bool dropTarget = false; juce::Colour dropColour;
     float pulse = 0.0f;                           // brillo de MACRO LEARN
 
@@ -132,7 +133,7 @@ private:
 
     Context& ctx;
     juce::RangedAudioParameter& param;
-    float v = 0; int steps = 0;
+    float v = 0; int steps = 0, intSteps = 0;
     std::vector<ModMatrix::Route> routes;
     std::vector<float> dots;
     float dragStart = 0, dragV = 0, lastY = 0; bool dragging = false, moved = false;
@@ -146,6 +147,8 @@ struct Btn : public juce::Button
     enum class Look { small, big, bigLit, tab, mode, swtch, sel };
     Btn (const juce::String& t, Look l) : juce::Button (t), look (l) { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
     void paintButton (juce::Graphics&, bool, bool) override;
+    std::function<void()> onMenu;                 // click derecho
+    void mouseDown (const juce::MouseEvent& e) override { if (e.mods.isPopupMenu() && onMenu) onMenu(); else juce::Button::mouseDown (e); }
     Look look; bool lit = false; float px = 13.0f; int icon = -1; juce::Colour accent { 0xff8fae3a };  // icon: 0 deshacer, 1 rehacer, 2 volver
 };
 

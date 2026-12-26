@@ -23,7 +23,7 @@ Scope& EnginePage2::scope (Rectangle<float> r)
 }
 
 //============================================================================== curvas (se calculan de los valores reales)
-static void drawWave (Graphics& g, Rectangle<float> b, Colour c, const std::function<float (float)>& fn, float cycles = 2.0f)
+void drawWave (Graphics& g, Rectangle<float> b, Colour c, const std::function<float (float)>& fn, float cycles)
 {
     g.setColour (Colour (0xff1d2614)); g.drawHorizontalLine ((int) b.getCentreY(), b.getX() + 1, b.getRight() - 1);
     Path p; const int n = (int) b.getWidth() * 3;
@@ -35,8 +35,8 @@ static void drawWave (Graphics& g, Rectangle<float> b, Colour c, const std::func
     glowPath (g, p, c, 1.8f);
 }
 
-/** Respuesta del filtro escalera de 4 polos con la misma realimentacion que usa el motor. */
-static void drawLadder (Graphics& g, Rectangle<float> b, Colour c, float hz, float res, const std::vector<std::tuple<float, float, Colour>>& bands)
+/** Respuesta del filtro con la misma realimentacion que usa cada motor. */
+void drawFilter (Graphics& g, Rectangle<float> b, Colour c, FilterType type, float hz, float res, const Bands& bands)
 {
     const float lo = 20, hi = 20000, mid = b.getY() + b.getHeight() * 0.42f;
     auto xOf = [&] (float f) { return b.getX() + b.getWidth() * std::log (jlimit (lo, hi, f) / lo) / std::log (hi / lo); };
@@ -50,8 +50,14 @@ static void drawLadder (Graphics& g, Rectangle<float> b, Colour c, float hz, flo
     for (int i = 0; i <= 260; ++i)
     {
         const float t = (float) i / 260.0f, f = lo * std::pow (hi / lo, t);
-        std::complex<float> s (1.0f, f / hz); s = s * s; s = s * s;
-        const float db = 20.0f * std::log10 (jmax (1.0e-5f, std::abs ((1.0f + 0.45f * k) / (s + k))));
+        float mag;
+        if (type == FilterType::ladder) { std::complex<float> s (1.0f, f / hz); s = s * s; s = s * s; mag = std::abs ((1.0f + 0.45f * k) / (s + k)); }
+        else
+        {
+            const std::complex<float> s (0.0f, f / hz), den = s * s + (2.0f - 1.96f * jlimit (0.0f, 1.0f, res)) * s + 1.0f;
+            mag = std::abs ((type == FilterType::lp2 ? std::complex<float> (1.0f) : (type == FilterType::bp2 ? s * 1.6f : s * s)) / den);
+        }
+        const float db = 20.0f * std::log10 (jmax (1.0e-5f, mag));
         const float y = jlimit (b.getY() + 4, b.getBottom() - 2, mid - db * b.getHeight() / 62.0f), x = b.getX() + 1 + t * (b.getWidth() - 2);
         if (i == 0) p.startNewSubPath (x, y); else p.lineTo (x, y);
     }
@@ -61,7 +67,7 @@ static void drawLadder (Graphics& g, Rectangle<float> b, Colour c, float hz, flo
     g.setColour (col::mustardHi.withAlpha (0.6f)); g.drawVerticalLine ((int) xOf (hz), b.getY() + 1, b.getBottom() - 1);
 }
 
-static void drawAdsr (Graphics& g, Rectangle<float> b, Colour c, float a, float d, float s, float r)
+void drawAdsr (Graphics& g, Rectangle<float> b, Colour c, float a, float d, float s, float r)
 {
     auto seg = [] (float v) { return 0.08f + v * 0.9f; };
     const float k = (b.getWidth() - 16) / (seg (a) + seg (d) + 0.55f + seg (r));
@@ -81,7 +87,21 @@ static void drawAdsr (Graphics& g, Rectangle<float> b, Colour c, float a, float 
     g.setColour (c); for (auto q : { Point<float> (xa, top), Point<float> (xd, sy), Point<float> (xr, bot) }) g.fillEllipse (Rectangle<float> (6, 6).withCentre (q));
 }
 
-static void scopeCap (Graphics& g, const String& t) { v2::text (g, t, { 8, 4, 400, 14 }, Face::c700, 11, col::scopeText, Justification::centredLeft, 0.08f); }
+void scopeCap (Graphics& g, const String& t) { v2::text (g, t, { 8, 4, 400, 14 }, Face::c700, 11, col::scopeText, Justification::centredLeft, 0.08f); }
+
+Bands filterBands (Context& ctx, const String& id, String& cap)
+{
+    auto* p = ctx.proc.state.getParameter (id); const float v = p->getValue();
+    auto hz = [p] (float n) { return p->convertFrom0to1 (jlimit (0.0f, 1.0f, n)); };
+    Bands bands; StringArray who;
+    for (auto& r : ctx.proc.mod->routesFor (id))
+    {
+        bands.push_back ({ hz (r.source >= ModMatrix::lfo1 ? v - r.depth : v), hz (v + r.depth), ModMatrix::sourceColour (r.source) });
+        who.add (ModMatrix::sourceName (r.source));
+    }
+    cap = pk ("RESPUESTA", "RESPONSE") + (who.isEmpty() ? String() : u8 (" · ") + who.joinIntoString (", ") + (who.size() == 1 ? pk (" MUEVE EL CORTE", " MOVES THE CUTOFF") : pk (" MUEVEN EL CORTE", " MOVE THE CUTOFF")));
+    return bands;
+}
 
 //============================================================================== KROKO (Minimoog)
 class KrokoPage : public EnginePage2
@@ -154,16 +174,9 @@ public:
         cut.onChange = emp.onChange = [this] { filt->repaint(); };
         filt->draw = [this, acc, &cut, &emp] (Graphics& g, Rectangle<float> b)
         {
-            auto* p = ctx.proc.state.getParameter ("minimoog_cutoff");
-            auto hz = [p] (float n) { return p->convertFrom0to1 (jlimit (0.0f, 1.0f, n)); };
-            std::vector<std::tuple<float, float, Colour>> bands; StringArray who;
-            for (auto& r : ctx.proc.mod->routesFor ("minimoog_cutoff"))
-            {
-                bands.push_back ({ hz (r.source >= ModMatrix::lfo1 ? cut.value() - r.depth : cut.value()), hz (cut.value() + r.depth), ModMatrix::sourceColour (r.source) });
-                who.add (ModMatrix::sourceName (r.source));
-            }
-            drawLadder (g, b, acc, hz (cut.value()), emp.value(), bands);
-            scopeCap (g, pk ("RESPUESTA", "RESPONSE") + (who.isEmpty() ? String() : u8 (" · ") + who.joinIntoString (", ") + pk (" MUEVE EL CORTE", " MOVES THE CUTOFF")));
+            String cap; const auto bands = filterBands (ctx, "minimoog_cutoff", cap);
+            drawFilter (g, b, acc, FilterType::ladder, ctx.proc.state.getParameter ("minimoog_cutoff")->convertFrom0to1 (cut.value()), emp.value(), bands);
+            scopeCap (g, cap);
         };
 
         env (588, "minimoog_f_", pk ("FILTRO ", "FILTER "), acc);
@@ -446,7 +459,7 @@ void Dock::drawStatic (Graphics& g)
 }
 
 //============================================================================== pantalla DISENO
-static Image faceImage (int e, bool dim, int px)
+Image faceImage (int e, bool dim, int px)
 {
     static std::map<int, Image> cache; auto& im = cache[px * 20 + e * 2 + (dim ? 1 : 0)];
     if (im.isValid()) return im;
@@ -461,7 +474,7 @@ static Image faceImage (int e, bool dim, int px)
     }
     return im;
 }
-static int realPx (Graphics& g, float s) { return roundToInt (s * jmax (0.1f, g.getInternalContext().getPhysicalPixelScaleFactor())); }
+int realPx (Graphics& g, float s) { return roundToInt (s * jmax (0.1f, g.getInternalContext().getPhysicalPixelScaleFactor())); }
 
 void DesignScreen::Tab::paint (Graphics& g)
 {
@@ -486,7 +499,7 @@ void DesignScreen::LearnBar::paint (Graphics& g)
     g.setColour (col::ink); g.fillRoundedRectangle (br, 10); v2::text (g, b, br, Face::c700, 13.5f, col::mustardHi);
 }
 
-DesignScreen::DesignScreen (Context& c) : dock (c), ctx (c), power ("", Btn::Look::swtch), reset ("RESET MOTOR", Btn::Look::small), back ("JUGAR", Btn::Look::small)
+DesignScreen::DesignScreen (Context& c) : dock (c), ctx (c), power ("", Btn::Look::swtch), reset (pk ("RESET MOTOR", "RESET ENGINE"), Btn::Look::small), back ("JUGAR", Btn::Look::small)
 {
     setBounds (0, 0, 1280, 800); setInterceptsMouseClicks (false, true);
     for (int e = 0; e < numEngines; ++e)
@@ -498,7 +511,7 @@ DesignScreen::DesignScreen (Context& c) : dock (c), ctx (c), power ("", Btn::Loo
             if (onEngine) onEngine (i);
         };
     }
-    pages[0] = createKrokoPage (ctx); addChildComponent (*pages[0]);
+    for (int e = 0; e < numEngines; ++e) { pages[(size_t) e] = e == 0 ? createKrokoPage (ctx) : createEnginePage2 (e, ctx); addChildComponent (*pages[(size_t) e]); pages[(size_t) e]->onStatic = [this, e] { if (e == engine && onStaticChanged) onStaticChanged(); }; }
     addAndMakeVisible (dock);
     power.setClickingTogglesState (true); power.setBounds (962, 82, 118, 26); reset.setBounds (1088, 77, 96, 37); back.setBounds (1190, 77, 74, 37); back.icon = 2;
     back.setButtonText (i18n::tr ("JUGAR"));
@@ -593,16 +606,10 @@ void DesignScreen::drawStatic (Graphics& g)
     const float w = textW (name, Face::bebas, 38, 0.04f);
     v2::text (g, name, { 462, 77, w + 8, 40 }, Face::bebas, 38, Colours::black, Justification::centredLeft, 0.04f); v2::text (g, name, { 462, 75, w + 8, 40 }, Face::bebas, 38, accentOf (engine), Justification::centredLeft, 0.04f);
     const float x = 462 + w + 12;
-    v2::text (g, i18n::tr ("MOTOR") + " " + in.technical + u8 (" · ") + i18n::tr (u8 (identityFor (engine).subtitle)), { x, 77, 955 - x, 18 }, Face::c700, 14, col::cream, Justification::centredLeft, 0.06f);
+    const String mt = i18n::tr ("MOTOR") + " " + in.technical + u8 (" · ") + i18n::tr (u8 (identityFor (engine).subtitle));
+    v2::text (g, mt, { x, 77, 955 - x, 18 }, Face::c700, jmin (14.0f, 13.6f * (950 - x) / textW (mt, Face::c700, 14, 0.06f)), col::cream, Justification::centredLeft, 0.06f);
     v2::text (g, pk ("Inspirado en ", "Inspired by ") + u8 (orig[engine]), { x, 96, 955 - x, 16 }, Face::c600, 12, col::soft, Justification::centredLeft, 0.05f);
-    if (auto* p = page()) p->drawStatic (g);
-    else
-    {
-        module (g, { 16, 136, 1248, 480 }, {});
-        g.drawImage (faceImage (engine, false, realPx (g, 110)), { 585, 250, 110, 110 });
-        v2::text (g, name + u8 (" · ") + in.technical, { 16, 380, 1248, 50 }, Face::bebas, 40, accentOf (engine));
-        v2::text (g, pk ("Este panel es el próximo paso de la V2.", "This panel is the next V2 step."), { 16, 430, 1248, 24 }, Face::s500, 15, col::cream2, Justification::centred, 0);
-    }
+    page()->drawStatic (g);
     dock.drawStatic (g);
 }
 }

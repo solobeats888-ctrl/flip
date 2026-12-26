@@ -178,8 +178,8 @@ void AnimationLayer::ensureTimer()
     for (auto& p : particles) busy |= p.alive;
     for (auto& p : popups) busy |= p.alive;
 
-    if (! enabled && ! busy) { stopTimer(); return; }
-    const int hz = busy ? 60 : 20;   // en reposo solo respira el personaje elegido
+    if ((! enabled && ! busy) || ! isVisible()) { stopTimer(); return; }
+    const int hz = busy ? busyHz : idleHz;   // en reposo solo respira el personaje elegido
     if (! isTimerRunning() || getTimerInterval() != 1000 / hz) startTimerHz (hz);
 }
 
@@ -680,8 +680,8 @@ void AnimationLayer::paint (Graphics& g)
     g.setImageResamplingQuality (Graphics::mediumResamplingQuality);
     {
         RectangleList<int> area;   // entre los paneles: no se tapan los controles
-        area.add ({ 182, 150, 640, 590 });
-        area.add ({ 182, 740, 676, 576 });
+        if (! openArea.isEmpty()) area.add (openArea);
+        else { area.add ({ 182, 150, 640, 590 }); area.add ({ 182, 740, 676, 576 }); }
         g.reduceClipRegion (area);
     }
 

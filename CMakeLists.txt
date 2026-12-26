@@ -124,6 +124,8 @@ set(FLIPPER_SOURCES
     Source/UI/LicenseUI.cpp
     Source/UI2/Kit.cpp
     Source/UI2/Design2.cpp
+    Source/UI2/Engines2.cpp
+    Source/UI2/Play2.cpp
     Source/UI2/Editor2.cpp)
 
 # ---------------------------------------------------------------- plugin

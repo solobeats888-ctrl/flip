@@ -10,6 +10,8 @@ public:
     explicit EnginePage2 (Context& c) : ctx (c) { setInterceptsMouseClicks (false, true); setBounds (0, 0, 1280, 800); }
     virtual void drawStatic (juce::Graphics&) = 0;
     virtual void routesChanged() {}
+    std::function<void()> onStatic;                                 // su parte fija cambio (hay que redibujarla)
+    virtual juce::StringArray extraParams() const { return {}; }   // controles que no son perillas (para las pruebas)
 protected:
     Knob& knob (const char* id, float x, float y, KnobStyle);
     Scope& scope (juce::Rectangle<float>);
@@ -18,6 +20,19 @@ protected:
     std::vector<std::unique_ptr<Scope>> scopes;
 };
 std::unique_ptr<EnginePage2> createKrokoPage (Context&);
+std::unique_ptr<EnginePage2> createEnginePage2 (int engine, Context&);      // los otros ocho (Engines2.cpp)
+
+// curvas compartidas: siempre calculadas con los valores reales del motor
+enum class FilterType { ladder, lp2, bp2, hp2 };
+using Bands = std::vector<std::tuple<float, float, juce::Colour>>;
+void drawWave (juce::Graphics&, juce::Rectangle<float>, juce::Colour, const std::function<float (float)>&, float cycles = 2.0f);
+void drawFilter (juce::Graphics&, juce::Rectangle<float>, juce::Colour, FilterType, float hz, float res, const Bands&);
+void drawAdsr (juce::Graphics&, juce::Rectangle<float>, juce::Colour, float a, float d, float s, float r);
+void scopeCap (juce::Graphics&, const juce::String&);
+/** Recorrido de la modulacion sobre un filtro (bandas de color) y quien lo mueve. */
+Bands filterBands (Context&, const juce::String& cutoffId, juce::String& caption);
+juce::Image faceImage (int engine, bool dim, int px);
+int realPx (juce::Graphics&, float size);
 
 //============================================================================== dock de modulacion
 class SourceChip : public juce::Component

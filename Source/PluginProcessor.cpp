@@ -226,3 +226,5 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
     return new FlipperProcessor();
 }
 #endif
+
+float FlipperProcessor::engineMeter (int e) const noexcept { return synth != nullptr ? synth->meter (e) : 0.0f; }

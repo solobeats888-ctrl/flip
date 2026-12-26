@@ -263,6 +263,7 @@ void SynthCore::noteOff (int note)
 void SynthCore::process (AudioBuffer<float>& buffer, MidiBuffer& midi)
 {
     readParameters();
+    meterPeak.fill (0.0f);
 
     float* left = buffer.getWritePointer (0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
@@ -310,6 +311,8 @@ void SynthCore::process (AudioBuffer<float>& buffer, MidiBuffer& midi)
         pos = end;
     }
     while (it != midi.cend()) { handleMidi ((*it).getMessage()); ++it; }
+
+    for (size_t e = 0; e < (size_t) numEngines; ++e) meterOut[e].store (meterPeak[e], std::memory_order_relaxed);
 
     if (right == nullptr) return;
 
@@ -430,6 +433,8 @@ void SynthCore::renderChunk (float* left, float* right, int n)
 
         eng->processBus (busL.data(), busR.data(), n);
         const float g = lvl[(size_t) e];
+        for (int i = 0; i < n; ++i)
+            meterPeak[(size_t) e] = jmax (meterPeak[(size_t) e], std::abs (busL[(size_t) i] * g), std::abs (busR[(size_t) i] * g));
         for (int i = 0; i < n; ++i)
         {
             left[i] += busL[(size_t) i] * g;

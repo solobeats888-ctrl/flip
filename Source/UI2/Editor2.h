@@ -1,5 +1,6 @@
 #pragma once
 #include "Design2.h"
+#include "Play2.h"
 #include "../Help/HelpUI.h"
 #include "../UI/Controls.h"
 
@@ -19,6 +20,7 @@ public:
 
     flipper::v2::Context ctx;
     std::unique_ptr<flipper::v2::DesignScreen> design;
+    std::unique_ptr<flipper::v2::PlayScreen> play;
     juce::Component root;
 
 private:

@@ -80,6 +80,9 @@ public:
     juce::SharedResourcePointer<flipper::license::State> license;
 
     /** Cantidad de notas MIDI sostenidas (lo escribe el hilo de audio, lo lee la UI). */
+    /** Nivel real de un motor (pico del ultimo bloque), para los vumetros. */
+    float engineMeter (int engine) const noexcept;
+
     int getHeldNotes() const noexcept { return heldNotes.load (std::memory_order_relaxed); }
 
 private:
