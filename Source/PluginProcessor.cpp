@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "UI2/Editor2.h"
 #include "Core/FactoryPresets.h"
 
 using namespace flipper;
@@ -221,7 +222,11 @@ void FlipperProcessor::copyABToOther()
 
 juce::AudioProcessorEditor* FlipperProcessor::createEditor()
 {
-    return new FlipperEditor (*this);
+   #if FLIPPER_SNAPSHOT
+    return new FlipperEditor (*this);      // las pruebas de la interfaz vieja la siguen usando
+   #else
+    return new FlipperEditorV2 (*this);
+   #endif
 }
 
 #if ! FLIPPER_SNAPSHOT

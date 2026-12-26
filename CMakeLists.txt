@@ -14,6 +14,8 @@ endif()
 
 option(FLIPPER_BUILD_SNAPSHOT "Build the headless UI snapshot tool" OFF)
 # Version personal (solo para Viszeversza): sin serial ni demo. Nunca para la pagina.
+# Version de prueba de la V2: otro nombre y otro codigo, asi convive con el FLIPPER instalado.
+option(FLIPPER_PRUEBA "Build as FLIPPER V2 PRUEBA, side by side with FLIPPER" OFF)
 option(FLIPPER_SIN_SERIAL "Build without license / trial" OFF)
 
 # ---------------------------------------------------------------- JUCE
@@ -144,11 +146,21 @@ else()
     set(FLIPPER_COPY_AFTER_BUILD FALSE)
 endif()
 
+if(FLIPPER_PRUEBA)
+    set(FLIPPER_NAME "FLIPPER V2 PRUEBA")
+    set(FLIPPER_ID "com.viszeversza.flipperv2prueba")
+    set(FLIPPER_CODE Flp2)
+else()
+    set(FLIPPER_NAME "FLIPPER")
+    set(FLIPPER_ID "com.viszeversza.flipper")
+    set(FLIPPER_CODE Flpr)
+endif()
+
 juce_add_plugin(Flipper
     COMPANY_NAME                "Viszeversza"
-    BUNDLE_ID                   "com.viszeversza.flipper"
-    PRODUCT_NAME                "FLIPPER"
-    PLUGIN_NAME                 "FLIPPER"
+    BUNDLE_ID                   "${FLIPPER_ID}"
+    PRODUCT_NAME                "${FLIPPER_NAME}"
+    PLUGIN_NAME                 "${FLIPPER_NAME}"
     DESCRIPTION                 "Vintage Synthesis Engine"
     VERSION                     ${PROJECT_VERSION}
     IS_SYNTH                    TRUE
@@ -158,7 +170,7 @@ juce_add_plugin(Flipper
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD     ${FLIPPER_COPY_AFTER_BUILD}
     PLUGIN_MANUFACTURER_CODE    Vszv
-    PLUGIN_CODE                 Flpr
+    PLUGIN_CODE                 ${FLIPPER_CODE}
     FORMATS                     ${FLIPPER_FORMATS}
     AU_MAIN_TYPE                kAudioUnitType_MusicDevice
     VST3_CATEGORIES             Instrument Synth)

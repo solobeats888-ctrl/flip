@@ -12,9 +12,9 @@ on:
         options: [macos-15, macos-15-intel]
         default: macos-15
       version:
-        description: "demo = la de la página (7 días + serial) · personal = solo para vos, sin serial (no se publica, solo Mac)"
+        description: "demo = la de la página (7 días + serial) · personal = solo para vos, sin serial (no se publica, solo Mac) · prueba = FLIPPER V2 PRUEBA, al lado del instalado (no se publica, solo Mac)"
         type: choice
-        options: [demo, personal]
+        options: [demo, personal, prueba]
         default: demo
 
 permissions:
@@ -24,21 +24,30 @@ jobs:
   mac:
     runs-on: ${{ inputs.mac_runner || 'macos-15' }}
     timeout-minutes: 90
+    env:
+      NOMBRE: ${{ inputs.version == 'prueba' && 'FLIPPER V2 PRUEBA' || 'FLIPPER' }}
+      CODIGO: ${{ inputs.version == 'prueba' && 'Flp2' || 'Flpr' }}
+      PAQUETE: ${{ inputs.version == 'prueba' && 'com.viszeversza.flipperv2prueba' || 'com.viszeversza.flipper' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Compilar (Apple Silicon + Intel)
         run: |
-          SIN=OFF; [ "${{ inputs.version }}" = personal ] && SIN=ON
-          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13 -DFLIPPER_SIN_SERIAL=$SIN
+          SIN=OFF; [ "${{ inputs.version }}" != demo ] && SIN=ON
+          PR=OFF; [ "${{ inputs.version }}" = prueba ] && PR=ON
+          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13 -DFLIPPER_SIN_SERIAL=$SIN -DFLIPPER_PRUEBA=$PR
           cmake --build build --config Release --target Flipper_VST3 Flipper_AU -- -quiet
 
       - name: Firmar (ad-hoc)
         run: |
           A=build/Flipper_artefacts/Release
-          codesign --force --deep --sign - "$A/VST3/FLIPPER.vst3"
-          codesign --force --deep --sign - "$A/AU/FLIPPER.component"
-          lipo -info "$A/VST3/FLIPPER.vst3/Contents/MacOS/FLIPPER"
+          codesign --force --deep --sign - "$A/VST3/$NOMBRE.vst3"
+          codesign --force --deep --sign - "$A/AU/$NOMBRE.component"
+          lipo -info "$A/VST3/$NOMBRE.vst3/Contents/MacOS/$NOMBRE"
+
+      - name: Instalador de la version de prueba (no toca el FLIPPER instalado)
+        if: inputs.version == 'prueba'
+        run: installer/mac/version-prueba.sh
 
       - name: Instalador y desinstalador .pkg
         run: |
@@ -46,11 +55,11 @@ jobs:
           V=$(sed -nE 's/^project\(Flipper VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
           A=build/Flipper_artefacts/Release
           mkdir -p out stage/vst3 stage/au
-          ditto "$A/VST3/FLIPPER.vst3" stage/vst3/FLIPPER.vst3
-          ditto "$A/AU/FLIPPER.component" stage/au/FLIPPER.component
+          ditto "$A/VST3/$NOMBRE.vst3" "stage/vst3/$NOMBRE.vst3"
+          ditto "$A/AU/$NOMBRE.component" "stage/au/$NOMBRE.component"
           chmod +x installer/mac/scripts-vst3/* installer/mac/scripts-au/* installer/mac/scripts-uninstall/*
           for kind in vst3 au; do
-            if [ $kind = vst3 ]; then bundle=FLIPPER.vst3; else bundle=FLIPPER.component; fi
+            if [ $kind = vst3 ]; then bundle="$NOMBRE.vst3"; else bundle="$NOMBRE.component"; fi
             printf '%s' '<?xml version="1.0" encoding="UTF-8"?>' \
               '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
               '<plist version="1.0"><array><dict>' \
@@ -62,13 +71,13 @@ jobs:
               '</dict></array></plist>' > comp-$kind.plist
             plutil -lint comp-$kind.plist
           done
-          pkgbuild --root stage/vst3 --component-plist comp-vst3.plist --identifier com.viszeversza.flipper.vst3 \
+          pkgbuild --root stage/vst3 --component-plist comp-vst3.plist --identifier $PAQUETE.vst3 \
             --version "$V" --install-location /Library/Audio/Plug-Ins/VST3 --scripts installer/mac/scripts-vst3 FLIPPER-VST3.pkg
-          pkgbuild --root stage/au --component-plist comp-au.plist --identifier com.viszeversza.flipper.au \
+          pkgbuild --root stage/au --component-plist comp-au.plist --identifier $PAQUETE.au \
             --version "$V" --install-location /Library/Audio/Plug-Ins/Components --scripts installer/mac/scripts-au FLIPPER-AU.pkg
           productbuild --distribution installer/mac/distribution.xml --package-path . --resources installer/mac/resources \
             "out/FLIPPER-Instalador-Mac.pkg"
-          pkgbuild --nopayload --scripts installer/mac/scripts-uninstall --identifier com.viszeversza.flipper.uninstall \
+          pkgbuild --nopayload --scripts installer/mac/scripts-uninstall --identifier $PAQUETE.uninstall \
             --version "$V" FLIPPER-Uninstall.pkg
           productbuild --distribution installer/mac/distribution-uninstall.xml --package-path . \
             --resources installer/mac/resources-uninstall "out/Desinstalar-FLIPPER-Mac.pkg"
@@ -77,26 +86,26 @@ jobs:
       - name: Probar el instalador
         run: |
           sudo installer -pkg "out/FLIPPER-Instalador-Mac.pkg" -target / -verboseR
-          ls -la /Library/Audio/Plug-Ins/VST3/FLIPPER.vst3 /Library/Audio/Plug-Ins/Components/FLIPPER.component
+          ls -la "/Library/Audio/Plug-Ins/VST3/$NOMBRE.vst3" "/Library/Audio/Plug-Ins/Components/$NOMBRE.component"
           echo "INSTALADOR OK"
 
       - name: Validar Audio Unit (auval)
         run: |
           killall -9 AudioComponentRegistrar || true
           sleep 3
-          auval -strict -v aumu Flpr Vszv
+          auval -strict -v aumu $CODIGO Vszv
 
       - name: Validar VST3 (pluginval)
         continue-on-error: true
         run: |
           curl -sL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip
           unzip -q pluginval.zip
-          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --skip-gui-tests --validate /Library/Audio/Plug-Ins/VST3/FLIPPER.vst3
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 ${{ inputs.version != 'prueba' && '--skip-gui-tests' || '' }} --validate "/Library/Audio/Plug-Ins/VST3/$NOMBRE.vst3"
 
       - name: Probar el desinstalador
         run: |
           sudo installer -pkg "out/Desinstalar-FLIPPER-Mac.pkg" -target / -verboseR
-          if [ -e /Library/Audio/Plug-Ins/VST3/FLIPPER.vst3 ] || [ -e /Library/Audio/Plug-Ins/Components/FLIPPER.component ]; then
+          if [ -e "/Library/Audio/Plug-Ins/VST3/$NOMBRE.vst3" ] || [ -e "/Library/Audio/Plug-Ins/Components/$NOMBRE.component" ]; then
             echo "El desinstalador no borró el plugin"; exit 1
           fi
           echo "DESINSTALADOR OK"
@@ -105,15 +114,21 @@ jobs:
         if: inputs.version == 'personal'
         run: mv out/FLIPPER-Instalador-Mac.pkg "out/FLIPPER-PERSONAL-sin-serial-Mac.pkg"
 
+      - name: Nombre de la version de prueba
+        if: inputs.version == 'prueba'
+        run: |
+          mv out/FLIPPER-Instalador-Mac.pkg out/FLIPPER-V2-PRUEBA-Mac.pkg
+          mv out/Desinstalar-FLIPPER-Mac.pkg out/Desinstalar-FLIPPER-V2-PRUEBA-Mac.pkg
+
       - name: Subir resultado
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.version == 'personal' && 'FLIPPER-PERSONAL-Mac' || 'FLIPPER-Mac' }}
+          name: ${{ inputs.version == 'personal' && 'FLIPPER-PERSONAL-Mac' || inputs.version == 'prueba' && 'FLIPPER-V2-PRUEBA-Mac' || 'FLIPPER-Mac' }}
           path: out/
-          retention-days: 1
+          retention-days: 3
 
   windows:
-    if: inputs.version != 'personal'
+    if: inputs.version == 'demo'
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
@@ -168,7 +183,7 @@ jobs:
   release:
     # Publica los instaladores en la página de Releases del repositorio
     needs: [mac, windows]
-    if: github.ref == 'refs/heads/main' && inputs.version != 'personal'
+    if: github.ref == 'refs/heads/main' && inputs.version == 'demo'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
