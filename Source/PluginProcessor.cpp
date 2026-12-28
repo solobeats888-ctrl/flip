@@ -77,6 +77,8 @@ void FlipperProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             playing = pos->getIsPlaying();
         }
 
+    hostPlaying.store (playing, std::memory_order_relaxed);
+
     // valores modulados (MOD A-D, LFO 1-2) para este bloque
     mod->beginBlock (bpm, playing, ppq);
 
@@ -93,7 +95,10 @@ void FlipperProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 void FlipperProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     if (auto xml = state.copyState().createXml())
+    {
+        xml->setAttribute ("soundVersion", mod->legacy.load() ? 1 : 2);
         copyXmlToBinary (*xml, dest);
+    }
 }
 
 void FlipperProcessor::setStateInformation (const void* data, int size)
@@ -107,6 +112,7 @@ void FlipperProcessor::setStateInformation (const void* data, int size)
             for (auto* prm : getParameters())
                 if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm))
                     if (! have.contains (rp->getParameterID()) || rp->getParameterID() == ids::fxBypass) rp->setValueNotifyingHost (rp->getDefaultValue());
+            mod->legacy.store (xml->hasAttribute ("soundVersion") ? xml->getIntAttribute ("soundVersion") < 2 : ! have.contains ("fx_character"));
             clearSoloMute();
             mod->loadFromState();
             sfx.enabled.store ((bool) state.state.getProperty (flipper::ids::sfxOn, false));

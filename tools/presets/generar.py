@@ -5,6 +5,7 @@ import re, json, os, sys
 D = os.path.dirname(os.path.abspath(__file__)); os.chdir(D); sys.path.insert(0, D)
 from tanda108 import P as P108
 EN = ['minimoog', 'prophet5', 'jupiter8', 'juno', 'cs80', 'dx7', 'm1', 'arp2600', 'vcs3']
+TRIM = [5.0, 4.0, 3.8, 7.0, 2.8, 2.8, 3.0, 2.8, 3.6]   # los mismos de SynthCore.cpp: mantienen el balance de los hibridos
 lines = lambda f: [l.rstrip('\n') for l in open(f, encoding='utf8') if l.strip() and l[0] != '#']
 meta = {l.split('|')[0]: l.split('|')[1:] for l in lines('viejos.txt')}
 hmeta = {l.split('|')[0]: l.split('|')[1:] for l in lines('hibridos_viejos.txt')}
@@ -38,7 +39,7 @@ def add(name, eng, vals, fam, use, roles, desc):
     for k in ('macro_space',): d.pop(k, None)          # crudos: los procesamientos generales van en 0
     c = cal.get(name, {})
     for e in es:
-        k = EN[e] + '_level'; quiere = float(d.get(k, 0.8)) * c.get('g', 1.0); d[k] = '%.3g' % min(1.0, quiere)
+        k = EN[e] + '_level'; quiere = float(d.get(k, 0.8)) * c.get('g', 1.0) * (4.0 / TRIM[e] if len(es) > 1 else 1.0); d[k] = '%.3g' % min(1.0, quiere)
         if fam == 'B' and c.get('b', 0) > 0: d['macro_body'] = '%.2f' % (0.5 + c['b'])   # bajo que a nivel maximo queda chico: se ayuda con CUERPO
     if roles: roles = ''.join(r for _, r in sorted(zip(es, roles)))      # en el orden de los motores, no en el que se escribio
     L.append((name, eng, d, fam, use, roles, desc, c.get('r', '')))

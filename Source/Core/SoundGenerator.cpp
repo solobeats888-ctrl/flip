@@ -29,6 +29,7 @@ Snapshot SoundGenerator::capture (const AudioProcessorValueTreeState& state)
     // modulaciones: "@mods" marca que el sonido trae sus rutas (aunque sean cero)
     if (auto* m = ModMatrix::forState (state))
     {
+        s.push_back ({ "@v2", m->legacy.load() ? 0.0f : 1.0f });
         s.push_back ({ "@mods", 1.0f });
         for (auto& r : m->routes())
             s.push_back ({ "@mod|" + String (r.source) + "|" + r.param, r.depth });
@@ -43,6 +44,7 @@ void SoundGenerator::apply (AudioProcessorValueTreeState& state, const Snapshot&
     for (const auto& [id, value] : snapshot)
     {
         if (id == "@mods") { hasMods = true; continue; }
+        if (id == "@v2") { if (auto* m = ModMatrix::forState (state)) m->legacy.store (value < 0.5f); continue; }
         if (id.startsWith ("@mod|"))
         {
             auto parts = StringArray::fromTokens (id, "|", "");
@@ -115,6 +117,34 @@ bool SoundGenerator::equal (const Snapshot& a, const Snapshot& b)
     for (size_t i = 0; i < a.size(); ++i)
         if (a[i].first != b[i].first || std::abs (a[i].second - b[i].second) > 1.0e-4f) return false;
     return true;
+}
+
+static bool routeOf (const String& id, const String& pre) { return id.startsWith ("@mod|") && id.fromLastOccurrenceOf ("|", false, false).startsWith (pre); }
+
+Snapshot SoundGenerator::withEngine (const Snapshot& cur, const Snapshot& other, int e)
+{
+    const String pre = String (engines()[(size_t) e].id) + "_"; std::map<String, float> m; bool lfo[2] = { false, false };
+    for (auto& [id, v] : cur) if (! routeOf (id, pre)) { m[id] = v; for (int l = 0; l < 2; ++l) lfo[l] |= id.startsWith ("@mod|" + String (ModMatrix::lfo1 + l) + "|"); }
+    for (auto& [id, v] : other) if (id.startsWith (pre) || routeOf (id, pre)) m[id] = v;
+    // si el motor trae un LFO que aca nadie usaba, viene con su velocidad y su forma
+    for (int l = 0; l < 2; ++l)
+    {
+        bool brings = false; for (auto& [id, v] : other) brings |= routeOf (id, pre) && id.startsWith ("@mod|" + String (ModMatrix::lfo1 + l) + "|");
+        if (brings && ! lfo[l]) for (auto& [id, v] : other) if (id.startsWith ("lfo" + String (l + 1) + "_")) m[id] = v;
+    }
+    m[ids::engineOn (e)] = 1.0f; m["@mods"] = 1.0f; m["@v2"] = 1.0f; return { m.begin(), m.end() };
+}
+Snapshot SoundGenerator::onlyEngine (Snapshot s, int e)
+{
+    const String pre = String (engines()[(size_t) e].id) + "_";
+    s.erase (std::remove_if (s.begin(), s.end(), [&] (const auto& kv) { if (! kv.first.startsWith ("@mod|")) return false; for (int k = 0; k < numEngines; ++k) if (k != e && routeOf (kv.first, String (engines()[(size_t) k].id) + "_")) return true; return false; }), s.end());
+    for (auto& [id, v] : s) for (int k = 0; k < numEngines; ++k) if (id == ids::engineOn (k)) v = k == e ? 1.0f : 0.0f; return s;
+}
+bool SoundGenerator::sameEngine (const std::map<String, float>& cur, const Snapshot& other, int e)
+{
+    const String pre = String (engines()[(size_t) e].id) + "_"; bool any = false;
+    for (auto& [id, v] : other) { if (! id.startsWith (pre) || id == ids::engineOn (e) || id == ids::engineLevel (e)) continue; auto it = cur.find (id); if (it == cur.end() || std::abs (it->second - v) > 0.002f) return false; any = true; }
+    return any;
 }
 
 std::set<String> SoundGenerator::parseLocks (const String& text)

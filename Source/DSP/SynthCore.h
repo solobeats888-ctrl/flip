@@ -1,4 +1,5 @@
 #pragma once
+#include "Character2.h"
 #include "Engine.h"
 #include "../Core/Parameters.h"
 #include <juce_dsp/juce_dsp.h>
@@ -97,6 +98,7 @@ private:
 
     // FX globales
     OnePole bodyLowL, bodyLowR;
+    Character2 character2; float limitEnv = 0.0f; bool legacy = false;
     float crushHoldL = 0, crushHoldR = 0;
     int crushCounter = 0;
     juce::Reverb reverb;

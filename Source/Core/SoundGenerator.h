@@ -2,6 +2,7 @@
 #include "Parameters.h"
 #include <vector>
 #include <set>
+#include <map>
 
 namespace flipper
 {
@@ -46,6 +47,13 @@ public:
     static bool     isLocked (const juce::String& paramId, const std::set<juce::String>& locks);
     static Snapshot onlyGroups (Snapshot, const std::set<juce::String>& groups);
     static bool     equal (const Snapshot&, const Snapshot&);
+
+    /** El sonido actual con un motor cambiado por el de otro sonido (lo prende); el resto no se toca. */
+    static Snapshot withEngine (const Snapshot& current, const Snapshot& other, int engine);
+    /** Solo ese motor: los demas apagados y sin sus modulaciones. */
+    static Snapshot onlyEngine (Snapshot, int engine);
+    /** Si los dos sonidos tienen ese motor igual (sin mirar nivel ni encendido). */
+    static bool     sameEngine (const std::map<juce::String, float>& current, const Snapshot& other, int engine);
 
     static std::set<juce::String> parseLocks (const juce::String&);
     static juce::String           joinLocks  (const std::set<juce::String>&);

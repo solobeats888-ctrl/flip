@@ -214,7 +214,7 @@ Voice makeLayer (Random& r, const AudioProcessorValueTreeState& state, Role role
 float targetFor (Role r) { switch (r) { case Role::sub: return 0.0f; case Role::attack: return -1.0f; case Role::harmonics: return -5.0f; case Role::movement: return -4.0f; case Role::texture: return -8.0f; case Role::air: return -9.0f; case Role::character: return -5.0f; default: return 0.0f; } }
 /** Una capa se queda si cambia de verdad lo que se escucha. */
 bool useful (const Layer& l) { return l.adds > 3.2f && l.bandsWon >= 3; }
-constexpr float loudTarget = -20.5f;
+constexpr float loudTarget = -4.5f;
 }
 
 Snapshot SoundGenerator::generate (uint32 seed, const Settings& set, const AudioProcessorValueTreeState& state)
@@ -319,7 +319,7 @@ Snapshot SoundGenerator::generate (uint32 seed, const Settings& set, const Audio
     if (! layers.empty())
     {
         const bool fixed = ! given.empty(); float top = 0.0f; for (auto& l : mix.layers) top = jmax (top, l.gain * 0.5f);
-        float g = fixed ? 1.0f : Decibels::decibelsToGain (loudTarget - mix.loudness()); if (g * mix.peak() > 0.55f && ! fixed) g = 0.55f / mix.peak(); if (g * top > 1.0f) g = 1.0f / top;
+        float g = fixed ? 1.0f : Decibels::decibelsToGain (loudTarget - mix.loudness()); if (g * mix.peak() > 1.3f && ! fixed) g = 1.3f / mix.peak(); if (g * top > 1.0f) g = 1.0f / top;
         for (size_t i = 0; i < layers.size(); ++i) { put (layers[i]); out[ids::engineLevel (layers[i].engine)] = jlimit (0.03f, 1.0f, mix.layers[i].gain * 0.5f * g); }
     }
     else { const int e = set.mode == Mode::classic ? set.selectedEngine : 0; put (breed (r, state, e, 'L', 0, 1.0f)); }
@@ -333,7 +333,7 @@ Snapshot SoundGenerator::generate (uint32 seed, const Settings& set, const Audio
     Snapshot s;
     for (int e = 0; e < numEngines; ++e) { s.push_back ({ ids::engineOn (e), on[(size_t) e] ? 1.0f : 0.0f }); s.push_back ({ ids::engineLevel (e), out[ids::engineLevel (e)] }); out.erase (ids::engineLevel (e)); }
     for (int m = 0; m < numMacros; ++m) s.push_back ({ ids::macro (m), jlimit (0.0f, 1.0f, mac[(size_t) m]) });
-    s.push_back ({ ids::character, character }); for (auto& kv : out) s.push_back (kv);
+    s.push_back ({ "@v2", 1.0f }); s.push_back ({ ids::character, character }); for (auto& kv : out) s.push_back (kv);
     return onlyGroups (withoutLocked (std::move (s), set.locks), set.only);
 }
 

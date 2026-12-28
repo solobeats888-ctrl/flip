@@ -110,6 +110,7 @@ bool PresetManager::read (const File& file, Preset& p)
     // presets guardados antes de la V2: los interruptores van prendidos y el M1 usa sus muestras de siempre
     auto missing = [&p] (const String& id, float v) { for (auto& kv : p.values) if (kv.first == id) return; p.values.push_back ({ id, v }); };
     for (int i = 0; i < numFx; ++i) missing (ids::fx (i), 1.0f);
+    missing ("@v2", 1.0f);
     missing ("m1_s1_extra", 0.0f); missing ("m1_s2_extra", 0.0f);
 
     for (int e = 0; e < numEngines; ++e)

@@ -22,6 +22,9 @@ namespace flipper
 class ModMatrix
 {
 public:
+    /** Proyectos hechos antes de la V2: volumen y CHARACTER de antes, para que suenen igual. Un sonido nuevo lo apaga. */
+    std::atomic<bool> legacy { false };
+
     enum Source { modA = 0, modB, modC, modD, lfo1, lfo2,
                   macro1,                        // MACRO LEARN (V2): las 8 macros de JUGAR, despues de las fuentes de siempre
                   numSources = macro1 + 8, numDragSources = macro1 };

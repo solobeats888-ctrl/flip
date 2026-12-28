@@ -27,6 +27,9 @@ public:
     };
 
     static constexpr const char* families = "BLPDKRSTFX";
+    /** El motor de un preset individual; -1 si suma varios (o ninguno). */
+    static int singleEngine (const Preset& p) { int e = -1, n = 0; for (int k = 0; k < numEngines; ++k) if (p.engineOn[(size_t) k]) { e = k; ++n; } return n == 1 ? e : -1; }
+
     static juce::String familyName (char);           // B = BAJOS ... (ya traducido)
     static juce::String useText (char);
     static juce::String traitText (char);

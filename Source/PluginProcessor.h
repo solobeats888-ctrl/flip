@@ -96,6 +96,8 @@ public:
     void setSolo (int engine, bool); void setMute (int engine, bool); void clearSoloMute();
     bool isSolo (int engine) const noexcept; bool isMute (int engine) const noexcept;
 
+    /** Ya esta sonando algo (teclas apretadas o el DAW en play): no hace falta tocar un ejemplo. */
+    bool isBusyPlaying() const noexcept { return getHeldNotes() > 0 || hostPlaying.load(); }
     int getHeldNotes() const noexcept { return heldNotes.load (std::memory_order_relaxed); }
 
 private:
@@ -107,7 +109,7 @@ private:
 
     std::array<bool, 128> noteDown {};
     int noteCount = 0;
-    std::atomic<int> heldNotes { 0 };
+    std::atomic<int> heldNotes { 0 }; std::atomic<bool> hostPlaying { false };
 
     void renderPreview (juce::AudioBuffer<float>&) noexcept;
     std::shared_ptr<const juce::AudioBuffer<float>> previewBuf;

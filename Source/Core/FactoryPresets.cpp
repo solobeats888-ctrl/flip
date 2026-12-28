@@ -68,6 +68,7 @@ std::vector<PresetManager::Preset> buildFactoryPresets (const AudioProcessorValu
         }
 
         for (auto& [id, val] : v) p.values.push_back ({ id, val });
+        p.values.push_back ({ "@v2", 1.0f });
         p.values.push_back ({ "@mods", 1.0f });   // trae sus rutas (o ninguna): al cargarlo se limpian las anteriores
         p.category = PresetManager::categoryFor (p.values);
         for (int e = 0; e < numEngines; ++e) p.engineOn[(size_t) e] = v[ids::engineOn (e)] > 0.5f;

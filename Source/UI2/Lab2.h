@@ -21,7 +21,7 @@ public:
     void setSearch (const juce::String& s) { search.setText (s, false); applyFilters(); }
     void setCategory (int); void setFamily (int); const PresetManager::Preset* current() const; void toggleFace (int); void showSave (bool);
     int rows() const { return (int) filtered.size(); }
-    void clickRow (int row, int x);
+    void clickRow (int row, int x); void setAdding (bool); void setSaveEngine (int e);
     const juce::String& status() const { return message; }
     bool measured() const { return dna[0].have && ! probe.isBusy(); }
     void waitForTest() { probe.waitForTest(); }
@@ -57,7 +57,7 @@ private:
     Context& ctx; SoundProbe probe; int engine = 0, category = 0, family = 0, charFilter = 0, playing = -2, histFirst = 0, quiet = 0, snapSel = -1;   // playing: -2 nada, -1 sonido actual, 0.. preset
     std::array<bool, numEngines> faceOn {}; std::vector<int> filtered; juce::String message; std::atomic<bool> dirty { false }; std::array<Dna, 2> dna;
     juce::TextEditor search, seed, saveName, saveTags; juce::ListBox list; Painted card, dnaView, history, statusLine;
-    Btn favOnly, families, character, hear, saveAs, style, dice, gen, vari, mutate, surprise, useSeed, slotA, slotB, copyAB, saveCat, saveOk, saveNo;
-    std::vector<std::unique_ptr<Pill>> cats, faces, modes, only, locks, groups; juce::StringArray lockIds; Slide amount; std::array<Snap, 3> snaps; int saveCategory = 0; bool saving = false;
+    Btn favOnly, families, character, hear, saveAs, style, dice, gen, vari, mutate, surprise, useSeed, slotA, slotB, copyAB, saveCat, saveWhat, saveOk, saveNo;
+    std::vector<std::unique_ptr<Pill>> loadHow, cats, faces, modes, only, locks, groups; juce::StringArray lockIds; Slide amount; std::array<Snap, 3> snaps; int saveCategory = 0, saveEngine = -1; bool saving = false, adding = false;
 };
 }

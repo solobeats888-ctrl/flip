@@ -111,6 +111,12 @@ void FlipperEditorV2::build()
     lab = std::make_unique<LabScreen> (ctx, lesson); root.addChildComponent (*lab); lab->teacher.onGo = [this] { goToStep(); };
     coach = std::make_unique<Coach> (ctx, lesson); root.addChildComponent (*coach); coach->locate = [this] { return locateStep(); };
     lesson.onChange = [this] { lab->teacher.refresh(); if (current != UiMode::lab && lesson.active()) goToStep(); else coach->setVisible (false); };
+    ctx.audition = [this]
+    {
+        if (proc.isBusyPlaying()) return; if (ear == nullptr) ear = std::make_unique<SoundProbe>();
+        const String n = proc.state.state.getProperty (presetName).toString(); bool bass = n.containsIgnoreCase ("bajo") || n.containsIgnoreCase ("bass"); for (auto& p : proc.presets.all()) if (p.name == n && p.family == 'B') bass = true;
+        ear->listen (SoundGenerator::capture (proc.state), proc.getSampleRate(), bass, [z = juce::Component::SafePointer<FlipperEditorV2> (this)] (SoundProbe::Audio a) { if (z) z->proc.playPreview (a); });
+    };
     ctx.onSound = [this] { refreshHeader(); if (current == UiMode::lab) lab->refresh(); };
     demo.setBounds (818, 13, 122, 34); root.addChildComponent (demo); demo.onClick = [this] { license->open(); };
     tour = std::make_unique<Tour2> (ctx); root.addChildComponent (*tour); tour->locate = [this] (const String& t) { return locateTour (t); };
@@ -245,7 +251,7 @@ void FlipperEditorV2::stepPreset (int d)
     const auto& all = proc.presets.all(); if (all.empty()) return;
     int i = -1; for (int k = 0; k < (int) all.size(); ++k) if (all[(size_t) k].name == lcd.name) i = k;
     i = i < 0 ? 0 : (i + d + (int) all.size()) % (int) all.size();
-    const auto p = all[(size_t) i]; ctx.act ('P', "PRESET", [this, p] { proc.applyWithHistory (p.values); }, [p] { return p.name; }, p.name);
+    const auto p = all[(size_t) i]; ctx.act ('P', "PRESET", [this, p] { proc.applyWithHistory (p.values); }, [p] { return p.name; }, p.name); ctx.audition();
 }
 
 void FlipperEditorV2::refreshHeader()

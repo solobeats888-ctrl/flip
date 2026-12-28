@@ -67,6 +67,7 @@ struct Context
     // HISTORIAL: act() anota lo que estabas editando, hace la accion y anota el resultado
     void act (juce::juce_wchar kind, const juce::String& title, const std::function<void()>& what, const std::function<juce::String()>& sub = {}, const juce::String& newName = {});
     void syncTimeline();                          // si el sonido cambio a mano, lo anota como EDITADO
+    std::function<void()> audition;               // toca un ejemplo del sonido recien puesto (si no estas tocando vos)
     std::function<void()> onSound;                // cambio el sonido entero (cabecera, LAB)
 
     // BLOQUEOS al generar

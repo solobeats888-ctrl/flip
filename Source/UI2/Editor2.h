@@ -20,7 +20,7 @@ public:
     int getControlParameterIndex (juce::Component&) override;     // FL: Link to controller
     void setScalePercent (int);
 
-    flipper::v2::Context ctx;
+    flipper::v2::Context ctx; std::unique_ptr<flipper::SoundProbe> ear;
     std::unique_ptr<flipper::v2::DesignScreen> design;
     std::unique_ptr<flipper::v2::PlayScreen> play;
     std::unique_ptr<flipper::v2::LabScreen> lab;

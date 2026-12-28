@@ -52,7 +52,7 @@ void LabScreen::Snap::paint (Graphics& g)
 LabScreen::LabScreen (Context& c, LessonRun& r) : teacher (c, r), ctx (c),
     favOnly (pk ("SOLO FAVORITOS", "FAVORITES ONLY"), Btn::Look::small), families ("", Btn::Look::sel), character ("", Btn::Look::sel), hear (pk ("ESCUCHAR", "LISTEN"), Btn::Look::small), saveAs (pk ("GUARDAR COMO...", "SAVE AS..."), Btn::Look::small),
     style ("", Btn::Look::sel), dice ("", Btn::Look::small), gen (i18n::tr ("GENERAR"), Btn::Look::bigLit), vari (i18n::tr ("VARIACIONES"), Btn::Look::big), mutate (i18n::tr ("MUTAR"), Btn::Look::big), surprise (i18n::tr ("SORPRESA"), Btn::Look::big), useSeed (i18n::tr ("USAR SEMILLA"), Btn::Look::big),
-    slotA ("A", Btn::Look::big), slotB ("B", Btn::Look::big), copyAB ("", Btn::Look::small), saveCat ("", Btn::Look::sel), saveOk (i18n::tr ("GUARDAR"), Btn::Look::small), saveNo (pk ("CANCELAR", "CANCEL"), Btn::Look::small)
+    slotA ("A", Btn::Look::big), slotB ("B", Btn::Look::big), copyAB ("", Btn::Look::small), saveCat ("", Btn::Look::sel), saveWhat ("", Btn::Look::sel), saveOk (i18n::tr ("GUARDAR"), Btn::Look::small), saveNo (pk ("CANCELAR", "CANCEL"), Btn::Look::small)
 {
     setBounds (0, 0, 1280, 800); setInterceptsMouseClicks (false, true);
     auto put = [this] (Component& k, Rectangle<int> b, const char* help) { k.setBounds (b); k.getProperties().set ("help", help); addAndMakeVisible (k); };
@@ -67,7 +67,10 @@ LabScreen::LabScreen (Context& c, LessonRun& r) : teacher (c, r), ctx (c),
     put (families, { 215, 173, 130, 20 }, "ui:family");
     families.onClick = [this] { PopupMenu m; m.setLookAndFeel (&getLookAndFeel()); m.addItem (1, pk ("TODA FAMILIA", "ANY FAMILY"), true, family == 0); for (int i = 0; i < 10; ++i) m.addItem (i + 2, PresetManager::familyName (PresetManager::families[i]), true, family == i + 1); m.showMenuAsync (PopupMenu::Options().withTargetComponent (&families), [s = SafePointer<LabScreen> (this)] (int q) { if (s && q > 0) s->setFamily (q - 1); }); };
     for (int e = 0; e < numEngines; ++e) { faces.push_back (std::make_unique<Pill> (Pill::Kind::face, String(), e)); put (*faces.back(), { 29 + e * 51, 194, 48, 48 }, "ui:filter"); faces.back()->getProperties().set ("help", "ui:character_" + String (e)); faces.back()->onClick = [this, e] { toggleFace (e); }; }
-    list.setModel (this); list.setRowHeight (30); list.setColour (ListBox::backgroundColourId, Colours::transparentBlack); list.setOutlineThickness (0); put (list, { 32, 251, 450, 330 }, "ui:list");
+    list.setModel (this); list.setRowHeight (30); list.setColour (ListBox::backgroundColourId, Colours::transparentBlack); list.setOutlineThickness (0); put (list, { 32, 283, 450, 298 }, "ui:list");
+    for (int i = 0; i < 2; ++i) { loadHow.push_back (std::make_unique<Pill> (Pill::Kind::seg, i == 0 ? pk ("REEMPLAZAR TODO", "REPLACE ALL") : pk ("SUMAR A LO QUE TENGO", "ADD TO WHAT I HAVE"))); put (*loadHow.back(), { 31 + i * 226, 249, 226, 28 }, "ui:load_how"); loadHow.back()->onClick = [this, i] { setAdding (i == 1); }; }
+    put (saveWhat, { 45, 630, 426, 28 }, "ui:save_what");
+    saveWhat.onClick = [this] { PopupMenu m; m.setLookAndFeel (&getLookAndFeel()); m.addItem (1, pk ("TODO EL SONIDO", "THE WHOLE SOUND"), true, saveEngine < 0); m.addSeparator(); for (int e : engineList()) m.addItem (e + 2, pk ("SOLO ", "ONLY ") + u8 (engines()[(size_t) e].character), true, saveEngine == e); m.showMenuAsync (PopupMenu::Options().withTargetComponent (&saveWhat), [s = SafePointer<LabScreen> (this)] (int q) { if (s && q > 0) s->setSaveEngine (q - 2); }); };
     put (card, { 31, 592, 452, 180 }, ""); card.setInterceptsMouseClicks (false, false); card.draw = [this] (Graphics& g) { drawCard (g); };
     put (hear, { 226, 728, 118, 34 }, "ui:list"); hear.lit = true; hear.icon = 3; hear.onClick = [this] { if (playing != -2) { ctx.proc.stopPreview(); playing = -2; hear.icon = 3; hear.repaint(); list.repaint(); } else listen (-1); };
     put (saveAs, { 351, 728, 122, 34 }, "ui:save"); saveAs.onClick = [this] { showSave (true); };
@@ -127,7 +130,7 @@ LabScreen::LabScreen (Context& c, LessonRun& r) : teacher (c, r), ctx (c),
     history.click = [this] (Point<float> p) { const int i = histFirst + (int) ((p.x - 9) / 65); if (p.x > 9 && p.y > 18 && p.y < 92 && i < (int) ctx.proc.timeline.all().size() && i < histFirst + 5) goToMoment (i); };
     history.wheel = [this] (float d) { histFirst = jlimit (0, jmax (0, (int) ctx.proc.timeline.all().size() - 5), histFirst + (d > 0 ? -1 : 1)); history.repaint(); };
     addAndMakeVisible (teacher); teacher.setBounds (921, 597, 342, 186);
-    ctx.proc.addListener (this); showSave (false); setEngine ((int) ctx.proc.state.state.getProperty (ids::selectedEngine, 0));
+    ctx.proc.addListener (this); showSave (false); setAdding (false); setEngine ((int) ctx.proc.state.state.getProperty (ids::selectedEngine, 0));
 }
 LabScreen::~LabScreen() { stopTimer(); ctx.proc.removeListener (this); ctx.proc.stopPreview(); list.setModel (nullptr); }
 
@@ -142,6 +145,12 @@ void LabScreen::timerCallback()
 void LabScreen::refresh() { quiet = 0; dirty.store (false); applyFilters(); refreshGenerator(); refreshCompare(); teacher.refresh(); card.repaint(); requestDna(); histFirst = jmax (0, jmin (histFirst, ctx.proc.timeline.current())); if (ctx.proc.timeline.current() > histFirst + 4) histFirst = ctx.proc.timeline.current() - 4; history.repaint(); }
 
 //============================================================================== presets
+void LabScreen::setAdding (bool b) { adding = b; for (int i = 0; i < 2; ++i) loadHow[(size_t) i]->setToggleState ((i == 1) == b, dontSendNotification); }
+void LabScreen::setSaveEngine (int e)
+{
+    saveEngine = e; saveWhat.setButtonText (pk ("GUARDAR: ", "SAVE: ") + (e < 0 ? pk ("TODO EL SONIDO", "THE WHOLE SOUND") : pk ("SOLO ", "ONLY ") + u8 (engines()[(size_t) e].character)));
+    const auto now = Gen::capture (ctx.proc.state); saveCategory = jmax (0, PresetManager::categories().indexOf (PresetManager::categoryFor (e < 0 ? now : Gen::onlyEngine (now, e)))); saveCat.setButtonText (i18n::tr (PresetManager::categories()[saveCategory])); card.repaint();
+}
 void LabScreen::setFamily (int i) { family = i; applyFilters(); }
 const PresetManager::Preset* LabScreen::current() const { const auto n = ctx.proc.state.state.getProperty (presetName).toString(); if (n.isNotEmpty()) for (auto& p : ctx.proc.presets.all()) if (p.name == n) return &p; return nullptr; }
 void LabScreen::setCategory (int i) { category = i; applyFilters(); }
@@ -167,7 +176,7 @@ void LabScreen::applyFilters()
             if (! m) continue; }
         filtered.push_back (i);
     }
-    list.updateContent(); list.repaint(); repaint (32, 251, 450, 330);
+    list.updateContent(); list.repaint(); repaint (32, 283, 450, 298);
 }
 
 void LabScreen::paintListBoxItem (int row, Graphics& g, int w, int h, bool)
@@ -176,9 +185,7 @@ void LabScreen::paintListBoxItem (int row, Graphics& g, int w, int h, bool)
     const auto& p = ctx.proc.presets.all()[(size_t) filtered[(size_t) row]]; const bool sel = p.name == soundName(), hy = p.category == PresetManager::categories()[4]; const float cy = (float) h * 0.5f;
     if (sel) { g.setColour (col::mustard.withAlpha (0.16f)); g.fillRect (0, 0, w, h); g.setColour (col::mustard); g.fillRect (0, 0, 3, h); }
     g.setColour (Colour (0xff241a11)); g.fillRect (0, h - 1, w, 1);
-    const bool pl = playing == filtered[(size_t) row]; Rectangle<float> b = Rectangle<float> (20, 20).withCentre ({ 20, cy }); g.setColour (pl ? col::mustard : Colour (0xff120c08)); g.fillEllipse (b); g.setColour (col::mustard.withAlpha (0.7f)); g.drawEllipse (b.reduced (0.5f), 1);
-    g.setColour (pl ? col::ink : col::mustard); if (pl) g.fillRect (b.withSizeKeepingCentre (7, 7)); else g.fillPath (arrow (b.withSizeKeepingCentre (7, 8).translated (1, 0), 1));
-    g.setFont (font (Face::c700, 14.5f, 0.03f)); g.setColour (sel ? col::mustardHi : col::cream); g.drawFittedText (p.name.toUpperCase(), 38, 0, 168, h, Justification::centredLeft, 1, 0.75f);
+    g.setFont (font (Face::c700, 14.5f, 0.03f)); g.setColour (sel ? col::mustardHi : col::cream); g.drawFittedText (p.name.toUpperCase(), 14, 0, 192, h, Justification::centredLeft, 1, 0.75f);
     v2::text (g, hy || p.family == 0 ? i18n::tr (p.category) : PresetManager::familyName (p.family), { 212, 0, 84, (float) h }, Face::c700, 12.5f, hy ? col::mustardHi : col::orange, Justification::centredLeft, 0.02f);
     float x = 298; int n = 0; for (int e = 0; e < numEngines; ++e) if (p.engineOn[(size_t) e]) { if (++n > 3) break; g.drawImage (faceImage (e, false, realPx (g, 21)), { x, cy - 10.5f, 21, 21 }); x += 24; }
     if (p.factory) v2::text (g, "F", { (float) w - 58, 0, 16, (float) h }, Face::c700, 12, col::dim);
@@ -187,35 +194,37 @@ void LabScreen::paintListBoxItem (int row, Graphics& g, int w, int h, bool)
 void LabScreen::clickRow (int row, int x)
 {
     if (row < 0 || row >= (int) filtered.size()) return; const int i = filtered[(size_t) row]; const auto p = ctx.proc.presets.all()[(size_t) i];
-    if (x < 34) { if (playing == i) { ctx.proc.stopPreview(); playing = -2; list.repaint(); } else listen (i); return; }
     if (x > list.getWidth() - 42) { ctx.proc.presets.setFavorite (p, ! p.favorite); ctx.proc.presets.rescan(); applyFilters(); if (ctx.onSound) ctx.onSound(); return; }
-    ctx.act ('P', "PRESET", [this, p] { ctx.proc.applyWithHistory (p.values); }, [p] { return p.name; }, p.name); say (i18n::tr ("CARGADO") + ": " + p.name.toUpperCase());
+    if (! adding) ctx.act ('P', "PRESET", [this, p] { ctx.proc.applyWithHistory (p.values); }, [p] { return p.name; }, p.name);
+    else ctx.act ('P', pk ("SUMAR", "ADD"), [this, p] { auto s = Gen::capture (ctx.proc.state); for (int e = 0; e < numEngines; ++e) if (p.engineOn[(size_t) e]) s = Gen::withEngine (s, p.values, e); ctx.proc.applyWithHistory (s); }, [p] { return p.name; }, pk ("Mi mezcla", "My blend"));
+    say ((adding ? pk ("SUMADO", "ADDED") : i18n::tr ("CARGADO")) + ": " + p.name.toUpperCase());
+    if (! ctx.proc.isBusyPlaying()) listen (-1);          // se escucha al tocarlo
 }
 void LabScreen::listen (int i)
 {
     const auto now = Gen::capture (ctx.proc.state); const auto& all = ctx.proc.presets.all(); bool bass = false; Snapshot s = now;
     if (i >= 0) { const auto& p = all[(size_t) i]; s = SoundProbe::merge (now, p.values); bass = p.family == 'B' || p.name.toLowerCase().contains ("bajo") || p.name.toLowerCase().contains ("bass"); for (auto& t : p.tags) bass |= t.equalsIgnoreCase ("bajo") || t.equalsIgnoreCase ("bass"); }
-    else { bass = soundName().toLowerCase().contains ("bajo"); for (auto& p : all) if (p.name == soundName()) for (auto& t : p.tags) bass |= t.equalsIgnoreCase ("bajo"); }
+    else { bass = soundName().toLowerCase().contains ("bajo"); for (auto& p : all) if (p.name == soundName() && p.family == 'B') bass = true; for (auto& p : all) if (p.name == soundName()) for (auto& t : p.tags) bass |= t.equalsIgnoreCase ("bajo"); }
     playing = i; hear.icon = 4; hear.setButtonText (pk ("PARAR", "STOP")); hear.repaint(); list.repaint();
     probe.listen (s, ctx.proc.getSampleRate(), bass, [z = SafePointer<LabScreen> (this), i] (SoundProbe::Audio a) { if (z && z->playing == i && z->isVisible()) z->ctx.proc.playPreview (a); });
 }
 void LabScreen::showSave (bool on)
 {
-    saving = on; for (Component* c : std::initializer_list<Component*> { &saveName, &saveTags, &saveCat, &saveOk, &saveNo }) c->setVisible (on); hear.setVisible (! on); saveAs.setVisible (! on);
-    if (on) { saveCategory = jmax (0, PresetManager::categories().indexOf (PresetManager::categoryFor (Gen::capture (ctx.proc.state)))); saveCat.setButtonText (i18n::tr (PresetManager::categories()[saveCategory])); saveName.clear(); saveTags.clear(); if (isShowing()) saveName.grabKeyboardFocus(); }
+    saving = on; for (Component* c : std::initializer_list<Component*> { &saveWhat, &saveName, &saveTags, &saveCat, &saveOk, &saveNo }) c->setVisible (on); if (on) saveWhat.toFront (false); hear.setVisible (! on); saveAs.setVisible (! on);
+    if (on) { setSaveEngine (-1); saveName.clear(); saveTags.clear(); if (isShowing()) saveName.grabKeyboardFocus(); }
     card.repaint();
 }
 void LabScreen::doSave()
 {
     const auto n = saveName.getText().trim(); if (n.isEmpty()) { say (i18n::tr ("PONELE UN NOMBRE")); return; }
-    const bool ok = ctx.proc.presets.save (n, PresetManager::categories()[saveCategory], saveTags.getText(), false, Gen::capture (ctx.proc.state), ctx.rolesText(), {}).existsAsFile();
+    const bool ok = ctx.proc.presets.save (n, PresetManager::categories()[saveCategory], saveTags.getText(), false, saveEngine < 0 ? Gen::capture (ctx.proc.state) : Gen::onlyEngine (Gen::capture (ctx.proc.state), saveEngine), saveEngine < 0 ? ctx.rolesText() : String(), {}).existsAsFile();
     say (ok ? i18n::tr ("GUARDADO") + ": " + n.toUpperCase() : i18n::tr ("NO SE PUDO GUARDAR")); if (! ok) return;
-    ctx.syncTimeline(); ctx.proc.state.state.setProperty (presetName, n, nullptr); ctx.proc.presets.rescan(); showSave (false); applyFilters(); if (ctx.onSound) ctx.onSound();
+    ctx.syncTimeline(); if (saveEngine < 0) ctx.proc.state.state.setProperty (presetName, n, nullptr); ctx.proc.presets.rescan(); showSave (false); applyFilters(); if (ctx.onSound) ctx.onSound();
 }
 void LabScreen::drawCard (Graphics& g)
 {
     auto b = card.getLocalBounds().toFloat(); g.setColour (darkInset); g.fillRoundedRectangle (b, 6); g.setColour (col::line); g.drawRoundedRectangle (b.reduced (0.5f), 6, 1);
-    if (saving) { v2::text (g, pk ("SE GUARDA EL SONIDO TAL COMO ESTÁ AHORA", "SAVES THE SOUND EXACTLY AS IT IS NOW"), { 14, 154, 424, 18 }, Face::c600, 12, col::soft, Justification::centredLeft, 0.03f); return; }
+    if (saving) { v2::text (g, pk ("SE GUARDA EL SONIDO TAL COMO ESTÁ AHORA", "SAVES THE SOUND EXACTLY AS IT IS NOW"), { 14, 12, 424, 18 }, Face::c600, 12, col::soft, Justification::centredLeft, 0.03f); return; }
     const auto on = engineList(); const auto* p = current(); const String dot = u8 (" · ");
     const String n = soundName().toUpperCase(); v2::text (g, n, { 15, 5, 424, 32 }, Face::bebas, jmin (29.0f, 29.0f * 420 / textW (n, Face::bebas, 29, 0.03f)), col::mustardHi, Justification::centredLeft, 0.03f);
     auto line = [&g] (const String& t, float y, Face f, float px, Colour c, int rows = 1) { g.setFont (font (f, px, 0.02f)); g.setColour (c); g.drawFittedText (t, 15, (int) y, 424, rows * 16, Justification::topLeft, rows, 0.8f); };
@@ -313,7 +322,7 @@ void LabScreen::drawStatic (Graphics& g)
     module (g, { 16, 78, 480, 706 }, "PRESETS"); module (g, { 508, 78, 400, 706 }, i18n::tr ("GENERADOR"));
     module (g, { 920, 78, 344, 160 }, pk ("COMPARAR", "COMPARE")); module (g, { 920, 252, 344, 196 }, "SOUND DNA"); module (g, { 920, 462, 344, 120 }, pk ("HISTORIAL", "HISTORY")); module (g, { 920, 596, 344, 188 }, pk ("MAESTRO", "TEACHER"));
     auto lab = [&] (const String& t, float x, float y, Colour c = col::cream, float px = 13) { v2::text (g, t, { x, y, 340, 18 }, Face::c700, px, c, Justification::centredLeft, 0.05f); };
-    lab (pk ("FILTRAR POR PERSONAJE Y FAMILIA", "FILTER BY CHARACTER AND FAMILY"), 31, 174, col::soft, 12); g.setColour (Colour (0xff0b0705)); g.fillRoundedRectangle (31, 250, 452, 332, 5); g.setColour (col::line); g.drawRoundedRectangle (31.5f, 250.5f, 451, 331, 5, 1);
+    lab (pk ("FILTRAR POR PERSONAJE Y FAMILIA", "FILTER BY CHARACTER AND FAMILY"), 31, 174, col::soft, 12); g.setColour (Colour (0xff0b0705)); g.fillRoundedRectangle (31, 282, 452, 300, 5); g.setColour (col::line); g.drawRoundedRectangle (31.5f, 282.5f, 451, 299, 5, 1);
     lab (pk ("ESTILO", "STYLE"), 523, 156); lab (pk ("SEMILLA", "SEED"), 726, 156); lab (pk ("INTENSIDAD DE MUTACIÓN", "MUTATION AMOUNT"), 523, 194);
     lab (pk ("QUÉ CAMBIAR AL GENERAR", "WHAT CHANGES WHEN GENERATING"), 523, 353); lab (pk ("BLOQUEOS", "LOCKS"), 523, 420); v2::text (g, pk ("LO BLOQUEADO NO CAMBIA", "LOCKED THINGS DON'T CHANGE"), { 655, 421, 240, 16 }, Face::c600, 12, col::soft, Justification::centredRight, 0.03f);
     lab (pk ("GRUPOS DE PARÁMETROS", "PARAMETER GROUPS"), 523, 603); v2::text (g, pk ("CLICK DERECHO EN UNA PERILLA = BLOQUEAR SOLO ESA", "RIGHT-CLICK A KNOB = LOCK JUST THAT ONE"), { 515, 670, 388, 18 }, Face::c600, 12, col::soft, Justification::centred, 0.03f);
